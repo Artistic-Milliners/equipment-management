@@ -1497,6 +1497,15 @@
         </a>
     </nav>
 
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
     <!-- Stats Row -->
     <div class="tm-stats">
         <div class="tm-stat-card tm-stat--total">
@@ -1718,7 +1727,8 @@
                 machine: "{{ issue.machine_id.name }}",
                 description: "{{ issue.description_user|escapejs }}",
                 user: "{{ issue.user.name }}",
-                department: "{{ issue.error_department.name }}",
+                department: "{% if issue.error_department %}{{ issue.error_department.name|escapejs }}{% else %}Awaiting acceptance (Electrical / Mechanical){% endif %}",
+                awaiting_acceptance: {{ issue.awaiting_acceptance|yesno:"true,false" }},
                 date: "{{ issue.date_time|date:'Y-m-d' }}",
                 timestamp: {{ issue.date_time|date:'U'|default:0 }},
                 date_display: "{{ issue.date_time|date:'M d, Y' }}",
@@ -1928,6 +1938,9 @@
                             '<span class="tm-ticket-id"><i class="fas fa-ticket-alt"></i>#' + t.ticket_num + '</span>' +
                             '<span class="tm-status-pill ' + statusClass + '">' + (STATUS_LABELS[t.status] || t.status) + '</span>' +
                         '</div>' +
+                        (t.awaiting_acceptance
+                            ? '<div style="margin:4px 0;"><span style="display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;"><i class="fas fa-hand-paper"></i> Needs acceptance - Electrical / Mechanical</span></div>'
+                            : '') +
                         '<div class="tm-ticket-desc">' + t.description + '</div>' +
                         '<div class="tm-ticket-footer">' +
                             '<span class="tm-ticket-meta"><i class="fas fa-cog"></i> ' + t.equipment + '</span>' +

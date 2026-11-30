@@ -1404,7 +1404,18 @@
                 </div>
                 <div class="ct-meta-item">
                     <span class="ct-meta-label">Department</span>
-                    <span class="ct-meta-value">{{ issue.error_department.name }}</span>
+                    <span class="ct-meta-value">
+                        {% if issue.error_department %}
+                            {{ issue.error_department.name }}
+                            {% if issue.accepted_by %}
+                                <br><small style="color:#15803d;"><i class="fas fa-check-circle"></i>
+                                Accepted by {{ issue.accepted_by.name }}{% if issue.accepted_at %} on {{ issue.accepted_at|timezone:"Asia/Karachi"|date:"M d, Y - h:i A" }}{% endif %}</small>
+                            {% endif %}
+                        {% else %}
+                            <span style="color:#c2410c;"><i class="fas fa-hourglass-half"></i> Awaiting a department</span>
+                            <br><small style="color:#64748b;">Sent to Electrical and Mechanical; the first to accept takes it.</small>
+                        {% endif %}
+                    </span>
                 </div>
             </div>
 

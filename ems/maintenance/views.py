@@ -7,7 +7,7 @@ from django.db import transaction
 from django.contrib.auth.decorators import permission_required, user_passes_test
 from django.core.exceptions import PermissionDenied
 from django.http import JsonResponse
-from django.db.models import Prefetch, Sum
+from django.db.models import Prefetch, Sum, Q
 from django.contrib.auth.decorators import permission_required, login_required
 from django.core.files.storage import default_storage
 from User.views import home
@@ -104,7 +104,17 @@ def view_complains(request):
                 MachineIssue.STATUS_RESOLVED, MachineIssue.STATUS_UNDER_OBSERVATION,
                 MachineIssue.STATUS_ESCALATED,
             ]
-        ).select_related('user', 'equipment', 'machine_id', 'error_department', 'temporary_issue', 'selected_issue').order_by('-date_time')
+        )
+        # Engineers see their own department's complaints, plus untagged ones (not yet accepted by
+        # any department) when their department is in the open pool. Tickets they have worked on
+        # (e.g. reassigned to them by management) stay visible whatever the department.
+        # An engineer with no department set keeps seeing everything, as before.
+        if emp.department_id:
+            # pk__in (not .distinct()) so the queryset can still be OR-ed with escalated_to_me below
+            issue_list = issue_list.filter(pk__in=MachineIssue.objects.filter(
+                MachineIssue.department_scope(emp.department) | Q(work_sessions__engineer=emp)
+            ).values('pk'))
+        issue_list = issue_list.select_related('user', 'equipment', 'machine_id', 'error_department', 'temporary_issue', 'selected_issue').order_by('-date_time')
 
     else:
         # Regular users see only their own tickets (all statuses)
@@ -337,6 +347,8 @@ def quick_review(request, pk):
             'escalation_recipients': IssueEscalation.recipients(),
             'faults': FaultLibrary.for_machine(issue.machine_id),
             'page_error': request.session.pop(f'quick_review_error_{issue.pk}', None),
+            'can_accept': (issue.awaiting_acceptance and issue.status == MachineIssue.STATUS_PENDING
+                           and MachineIssue.in_open_pool(getattr(getattr(request.user, 'employee', None), 'department', None))),
         })
 
     elif request.method == 'POST':
@@ -355,6 +367,10 @@ def quick_review(request, pk):
 
         # Close any active work session for this issue
         active_session = issue.work_sessions.filter(outcome=WorkSession.OUTCOME_IN_PROGRESS).first()
+
+        if issue.awaiting_acceptance:
+            request.session[f'quick_review_error_{issue.pk}'] = 'Accept this complaint for your department first.'
+            return redirect('maintenance:quick_review', pk=issue.pk)
 
         fault, new_fault_text, fault_error = _read_fault(request, issue)
         if fault_error and decision in ('User_Feedback', 'ESCALATE'):
@@ -492,6 +508,53 @@ def reassign_escalation(request, pk):
 
 
 @login_required
+def accept_complaint(request, pk):
+    """An engineer of an open-pool department (Electrical / Mechanical) accepts an untagged complaint.
+    The complaint is tagged to their department, so it disappears from the other department's list."""
+    review_url = redirect('maintenance:quick_review', pk=pk)
+    if request.method != 'POST':
+        return review_url
+
+    engineer = Employee.objects.filter(user=request.user).select_related('department').first()
+    error_key = f'quick_review_error_{pk}'
+
+    with transaction.atomic():
+        # Lock the ticket so two departments accepting at the same moment cannot both win
+        issue = get_object_or_404(MachineIssue.objects.select_for_update(), pk=pk)
+
+        error = None
+        if engineer is None:
+            error = 'Your account is not linked to an employee record.'
+        elif not issue.awaiting_acceptance:
+            error = (f'This complaint has already been accepted by the {issue.error_department.name} department.'
+                     if issue.error_department else 'This complaint has already been accepted.')
+        elif not MachineIssue.in_open_pool(engineer.department):
+            error = ('Only engineers of the '
+                     f'{" / ".join(MachineIssue.OPEN_POOL_DEPARTMENT_NAMES)} departments can accept this complaint.')
+        elif issue.status != MachineIssue.STATUS_PENDING:
+            error = f'This complaint is "{issue.get_status_display()}" and cannot be accepted.'
+        if error:
+            if issue.error_department and engineer and issue.error_department_id != engineer.department_id:
+                # Another department won it: it has left this engineer's list, so go back there
+                messages.warning(request, f'Ticket {issue.ticket_num}: {error}')
+                return redirect('maintenance:complain_list')
+            request.session[error_key] = error
+            return review_url
+
+        issue.error_department = engineer.department
+        issue.accepted_by = engineer
+        issue.accepted_at = timezone.now()
+        issue.save()
+        QuickReviewComments.objects.create(
+            issue=issue, commenter=engineer,
+            comment=f'Accepted for the {engineer.department.name} department by {engineer.name}.')
+
+    logging.getLogger(__name__).info(
+        f"Ticket {issue.ticket_num} accepted by {request.user.username} for {engineer.department.name}")
+    return review_url
+
+
+@login_required
 def start_working(request, pk):
     """Engineer clicks Start Working - creates a WorkSession and updates issue status to IN_PROGRESS.
     The page starts its timer straight away; elapsed_seconds lets it count without relying on the device clock."""
@@ -520,7 +583,12 @@ def start_working(request, pk):
                                  'message': f'This ticket is "{issue.get_status_display()}" and cannot be started.'},
                                 status=409)
 
-        session = WorkSession.objects.create(issue=issue, engineer=engineer)
+        if issue.awaiting_acceptance:
+            return JsonResponse({'status': 'error',
+                                 'message': 'Accept this complaint for your department before starting work.'},
+                                status=409)
+
+        session =WorkSession.objects.create(issue=issue, engineer=engineer)
         issue.status = MachineIssue.STATUS_IN_PROGRESS
         issue.save()
 

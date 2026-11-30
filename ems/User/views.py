@@ -77,6 +77,7 @@ class InitiateComplainView(View):
         user = request.user
         try:
             emp = Employee.objects.get(user=user)
+            depart = emp.department
         except Exception as e:
             return render(request, 'user/error/404.html', {'e': str(e)})
         # Only equipment types that have at least one machine this user may see
@@ -96,7 +97,8 @@ class InitiateComplainView(View):
         machine_hours = request.POST['machine-hours']
         description = request.POST['description']
         image = request.FILES.getlist('image[]')
-        error_department = request.POST["error-department"]
+        # Optional: left empty, the complaint goes to every open-pool department until one accepts it
+        error_department = request.POST.get("error-department", "").strip()
 
         # The fault is identified by the engineer during Quick Review, not by the reporter
         machine_section_id = request.POST.get('machine-section', None)
@@ -106,7 +108,10 @@ class InitiateComplainView(View):
             employee = Employee.objects.get(user=user_id)
             equipment = Equipment.objects.get(pk=equipment_id)
             machine = visible_machines(request.user).get(pk=machine_code)
-            error_department = Department.objects.get(pk=error_department)
+            if error_department.isdigit():
+                error_department = Department.objects.get(pk=error_department)
+            else:
+                error_department = None
 
             if not machine_hours:
                 machine_hours = machine.machine_hours

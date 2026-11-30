@@ -1039,6 +1039,17 @@
                     <span class="qr-meta-label">Date</span>
                     <span class="qr-meta-value">{{ issue.date_time|date:"M d, Y" }}</span>
                 </div>
+                <div class="qr-meta-item">
+                    <span class="qr-meta-label">Department</span>
+                    <span class="qr-meta-value">
+                        {% if issue.error_department %}
+                            {{ issue.error_department.name }}
+                            {% if issue.accepted_by %}<br><small class="text-muted">Accepted by {{ issue.accepted_by.name }}</small>{% endif %}
+                        {% else %}
+                            Awaiting acceptance
+                        {% endif %}
+                    </span>
+                </div>
             </div>
 
             <div class="qr-description-block">
@@ -1096,8 +1107,31 @@
             </div>
             <div class="qr-timer-clock" id="qrTimerClock">00:00:00</div>
         </div>
+        {% if issue.awaiting_acceptance %}
+        <!-- Untagged complaint: an Electrical / Mechanical engineer must accept it before work starts -->
+        <div class="qr-page-error" role="status" style="background:#fff7ed;border-color:#fed7aa;color:#9a3412;">
+            <i class="fas fa-hand-paper" style="margin-top: 0.15rem;"></i>
+            <span>No department was tagged on this complaint, so it is shown to both Electrical and Mechanical.
+                Accept it if the fault belongs to your department. It will then leave the other department's list.</span>
+        </div>
+        {% if can_accept %}
+        <form method="post" action="{% url 'maintenance:accept_complaint' pk=issue.pk %}"
+              onsubmit="return confirm('Accept this complaint for the {{ user.employee.department.name|escapejs }} department?');">
+            {% csrf_token %}
+            <button class="qr-start-btn" type="submit">
+                <i class="fas fa-hand-paper"></i>
+                Accept for {{ user.employee.department.name }}
+            </button>
+        </form>
+        {% else %}
+        <div class="qr-page-error" role="alert">
+            <i class="fas fa-exclamation-circle" style="margin-top: 0.15rem;"></i>
+            <span>Only Electrical or Mechanical engineers can accept this complaint.</span>
+        </div>
+        {% endif %}
+        {% endif %}
         <!-- Start Working -->
-        <button class="qr-start-btn" id="qrStartBtn" type="button" {% if active_session %}hidden{% endif %}>
+        <button class="qr-start-btn" id="qrStartBtn" type="button" {% if active_session or issue.awaiting_acceptance %}hidden{% endif %}>
             <i class="fas fa-play"></i>
             Start Working
         </button>

@@ -476,7 +476,7 @@
                                     <select onchange="fetchMachineCode(); clearValidation(this);" class="form-select" name="equipment" id="equipment" required>
                                         <option value="">-- Select Equipment Type --</option>
                                         {% for eq in equipments %}
-                                            <option value="{{ eq.id }}">{{ eq.name }}</option>  
+                                            <option value="{{ eq.id }}"{% if forloop.first %} selected{% endif %}>{{ eq.name }}</option>
                                         {% endfor %}
                                     </select>
                                     <div class="invalid-feedback">Please select an equipment type</div>
@@ -538,18 +538,17 @@
                                 <div class="col-md-6">
                                     <label for="error-department" class="form-label">
                                         <i class="fas fa-building me-1"></i>
-                                        Department Tag <span class="text-danger">*</span>
-                                        <span class="info-tooltip" data-bs-toggle="tooltip" title="Which department should handle this issue?">
+                                        Department Tag <span class="text-muted small">(optional)</span>
+                                        <span class="info-tooltip" data-bs-toggle="tooltip" title="Which department should handle this issue? Not sure? Leave it empty and both Electrical and Mechanical will see it; the first to accept it takes it.">
                                             <i class="fas fa-info-circle"></i>
                                         </span>
                                     </label>
-                                    <select class="form-select" name="error-department" id="error-department" required>
-                                        <option>-- Select Department --</option>
+                                    <select class="form-select" name="error-department" id="error-department">
+                                        <option value="">-- Not sure (Electrical / Mechanical) --</option>
                                         {% for department in departments %}
                                             <option value="{{ department.id }}">{{ department.name }}</option>
                                         {% endfor %}
                                     </select>
-                                    <div class="invalid-feedback">Please select a machine</div>
                                 </div>
                             </div>
 
@@ -782,6 +781,11 @@
         // Initialize tooltips
         const tooltips = document.querySelectorAll('[data-bs-toggle="tooltip"]');
         tooltips.forEach(el => new bootstrap.Tooltip(el));
+
+        // Equipment type is preselected to the first item; load its machines
+        if (document.getElementById('equipment').value) {
+            fetchMachineCode();
+        }
     });
     
     // Step Navigation
@@ -970,8 +974,9 @@
             statusElement.style.fontWeight = '600';
         }
 
-        document.getElementById('review-department').textContent =
-            department.options[department.selectedIndex]?.text || '-';
+        document.getElementById('review-department').textContent = department.value
+            ? department.options[department.selectedIndex].text
+            : 'Not specified - Electrical and Mechanical will both see it';
         document.getElementById('review-description').textContent =
             description.value || '-';
         document.getElementById('review-images').textContent =

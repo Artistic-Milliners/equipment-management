@@ -519,7 +519,40 @@ class MachineIssue(models.Model):
         help_text="Hours to close after documentation"
     )
 
-    error_department = models.ForeignKey( Department, on_delete=models.CASCADE)
+    # Left empty when the reporter does not know which department should handle it: the complaint then
+    # goes to every OPEN_POOL department until an engineer accepts it, which fills this in.
+    error_department = models.ForeignKey(Department, on_delete=models.CASCADE, null=True, blank=True)
+    accepted_by = models.ForeignKey(Employee, on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name='accepted_issues',
+                                    help_text="Engineer who accepted an untagged complaint for their department")
+    accepted_at = models.DateTimeField(null=True, blank=True)
+
+    # Departments an untagged complaint is offered to (matched by name, case-insensitive)
+    OPEN_POOL_DEPARTMENT_NAMES = ('Electrical', 'Mechanical')
+
+    @classmethod
+    def open_pool_departments(cls):
+        query = models.Q()
+        for name in cls.OPEN_POOL_DEPARTMENT_NAMES:
+            query |= models.Q(name__iexact=name)
+        return Department.objects.filter(query)
+
+    @classmethod
+    def in_open_pool(cls, department):
+        return department is not None and department.name.lower() in {n.lower() for n in cls.OPEN_POOL_DEPARTMENT_NAMES}
+
+    @classmethod
+    def department_scope(cls, department):
+        """Q for the complaints an engineer of `department` handles: those tagged to it, plus untagged
+        ones not yet accepted by anyone when the department is in the open pool."""
+        scope = models.Q(error_department=department)
+        if cls.in_open_pool(department):
+            scope |= models.Q(error_department__isnull=True)
+        return scope
+
+    @property
+    def awaiting_acceptance(self):
+        return self.error_department_id is None
 
     # Issue selection: User can select from the FaultLibrary OR report new issue
     selected_issue = models.ForeignKey(FaultLibrary, on_delete=models.SET_NULL, null=True, blank=True,
