@@ -15,3 +15,9 @@ env/
 .env
 .env.*
 *.csv
+
+#TLS certificates and private keys
+ssl/*.key
+ssl/*.pem
+ssl/*.crt
+ssl/*.srl

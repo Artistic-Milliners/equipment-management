@@ -67,6 +67,9 @@ package-lock.json
 .env
 .env.*
 
+# TLS certificates / keys (mounted into nginx at runtime, never baked into images)
+ssl/
+
 # Backups
 *.bak
 *.backup

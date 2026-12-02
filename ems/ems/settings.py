@@ -46,7 +46,26 @@ SECRET_KEY = os.getenv('SECRET_KEY')
 DEBUG = os.getenv('DEBUG', 'False').lower() in ('true', '1', 'yes')
 
 
-ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '').split(" ")
+def _env_list(name, default=''):
+    """Space- or comma-separated env var -> list, ignoring empty entries."""
+    return [item for item in os.getenv(name, default).replace(',', ' ').split() if item]
+
+
+ALLOWED_HOSTS = _env_list('ALLOWED_HOSTS')
+# Full origins incl. scheme, e.g. "https://10.0.0.5 https://maximo" (needed for POSTs over HTTPS)
+CSRF_TRUSTED_ORIGINS = _env_list('CSRF_TRUSTED_ORIGINS')
+
+# HTTPS is terminated by nginx, which tells Django the original scheme via X-Forwarded-Proto
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+USE_HTTPS = os.getenv('USE_HTTPS', 'False').lower() in ('true', '1', 'yes')
+SESSION_COOKIE_SECURE = USE_HTTPS
+CSRF_COOKIE_SECURE = USE_HTTPS
+
+# Browser push notifications (Web Push / VAPID). Generate with: python manage.py generate_vapid_keys
+VAPID_PUBLIC_KEY = os.getenv('VAPID_PUBLIC_KEY', '')
+VAPID_PRIVATE_KEY = os.getenv('VAPID_PRIVATE_KEY', '')
+VAPID_SUBJECT = os.getenv('VAPID_SUBJECT', 'mailto:admin@example.com')
+
 
 JWT_SECRET_KEY = os.getenv('JWT_SECRET_KEY', SECRET_KEY)
 JWT_ALGORITHM = 'HS256'
@@ -200,6 +219,10 @@ LOGGING = {
             'handlers':['file'],
             'level':'DEBUG',
             'propogate':True,
+        },
+        'core':{
+            'handlers':['file'],
+            'level':'INFO',
         },
     },
 }

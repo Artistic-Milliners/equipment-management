@@ -58,6 +58,7 @@ services:
     volumes:
       - static_files:/app/staticfiles:ro
       - media_files:/app/media:ro
+      - ./ssl:/etc/nginx/ssl:ro
     depends_on:
       - web
     networks:
