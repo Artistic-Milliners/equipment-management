@@ -259,22 +259,24 @@ def action_counts(user):
     issues = MachineIssue.objects.all()
 
     if is_engineer(user):
+        # Same scope as the engineer's Ticket List (maintenance.views.view_complains): engineers who are
+        # also approvers, and engineers without a department, see every ticket; others see their
+        # department's tickets, untagged ones if their department is in the open pool, and ones they worked on.
         dept = employee.department if employee else None
-        if dept is not None:
-            scope = MachineIssue.department_scope(dept)
-            if employee:
-                scope |= Q(work_sessions__engineer=employee)
-            mine = issues.filter(pk__in=MachineIssue.objects.filter(scope).values('pk'))
+        if dept is not None and not is_approver(user):
+            mine = issues.filter(pk__in=MachineIssue.objects.filter(
+                MachineIssue.department_scope(dept) | Q(work_sessions__engineer=employee)).values('pk'))
         else:
             mine = issues
-        if MachineIssue.in_open_pool(dept):
-            cards.append(dict(key='awaiting_acceptance', label='Waiting for a department to accept',
-                              icon='fa-hand-paper', colour='orange',
-                              count=issues.filter(status=MachineIssue.STATUS_PENDING,
-                                                  error_department__isnull=True).count()))
-        cards.append(dict(key='pending', label='Pending - not started', icon='fa-clock', colour='red',
-                          count=mine.filter(status=MachineIssue.STATUS_PENDING,
-                                            error_department__isnull=False).count()))
+        pending = mine.filter(status=MachineIssue.STATUS_PENDING)
+        # Matches the "Pending" filter on the Ticket List
+        cards.append(dict(key='pending', label='Pending complaints', icon='fa-clock', colour='red',
+                          count=pending.count()))
+        unaccepted = pending.filter(error_department__isnull=True).count()
+        if unaccepted or MachineIssue.in_open_pool(dept):
+            # A subset of the pending card, so it is not added to the badge total again
+            cards.append(dict(key='awaiting_acceptance', label='Of these, not yet accepted by a department',
+                              icon='fa-hand-paper', colour='orange', count=unaccepted, subset=True))
         cards.append(dict(key='approved', label='Approved - ready to work', icon='fa-wrench', colour='blue',
                           count=mine.filter(status=MachineIssue.STATUS_APPROVED).count()))
         cards.append(dict(key='documentation', label='Waiting for your documentation', icon='fa-file-alt',
@@ -300,4 +302,5 @@ def action_counts(user):
 
 
 def action_total(cards):
-    return sum(c['count'] for c in cards)
+    """Badge number: tickets waiting for this user (cards marked subset are already inside another card)."""
+    return sum(c['count'] for c in cards if not c.get('subset'))
