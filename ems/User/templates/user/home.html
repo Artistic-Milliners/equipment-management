@@ -469,6 +469,59 @@
         <p>Here's what's happening with your equipment today. Stay on top of maintenance and keep everything running smoothly.</p>
     </div>
 
+    <!-- Needs your action (counts refresh live from the notification poll) -->
+    {% if action_cards %}
+    <style>
+        .action-section-title { display: flex; align-items: center; gap: .5rem; font-size: 1.1rem; font-weight: 600; margin-bottom: .75rem; }
+        .action-card-link { text-decoration: none; color: inherit; display: block; height: 100%; }
+        .action-tile {
+            position: relative; height: 100%; display: flex; align-items: center; gap: .9rem;
+            padding: 1rem 1.1rem; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px;
+            transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+        }
+        .action-card-link:hover .action-tile { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(15,23,42,.08); }
+        .action-tile-icon {
+            flex: 0 0 46px; height: 46px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem; background: #f1f5f9; color: #64748b;
+        }
+        .action-tile-count { font-size: 1.7rem; font-weight: 700; line-height: 1; color: #0f172a; }
+        .action-tile-label { font-size: .85rem; color: #64748b; margin-top: .2rem; }
+        .action-tile-dot { display: none; position: absolute; top: 12px; right: 12px; width: 10px; height: 10px; border-radius: 50%; background: #ef4444; }
+        .action-tile.is-hot { border-width: 2px; }
+        .action-tile.is-hot .action-tile-dot { display: block; animation: actionPulse 1.6s ease-in-out infinite; }
+        @keyframes actionPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,.55) } 50% { box-shadow: 0 0 0 7px rgba(239,68,68,0) } }
+        .action-tile.is-hot.c-orange { border-color: #f59e0b; } .action-tile.c-orange .action-tile-icon { background: #fff7ed; color: #ea580c; }
+        .action-tile.is-hot.c-red { border-color: #ef4444; }    .action-tile.c-red .action-tile-icon { background: #fef2f2; color: #dc2626; }
+        .action-tile.is-hot.c-blue { border-color: #3b82f6; }   .action-tile.c-blue .action-tile-icon { background: #eff6ff; color: #2563eb; }
+        .action-tile.is-hot.c-purple { border-color: #8b5cf6; } .action-tile.c-purple .action-tile-icon { background: #f5f3ff; color: #7c3aed; }
+        .action-tile.is-hot.c-green { border-color: #10b981; }  .action-tile.c-green .action-tile-icon { background: #ecfdf5; color: #059669; }
+        .action-all-clear { color: #059669; font-size: .9rem; margin-bottom: .5rem; }
+        .action-all-clear[hidden] { display: none; }
+    </style>
+    <div class="mb-4">
+        <div class="action-section-title"><i class="fas fa-bell text-danger"></i> Needs your action</div>
+        <div class="action-all-clear" id="actionAllClear"{% if notif_action_total %} hidden{% endif %}>
+            <i class="fas fa-check-circle"></i> All caught up - nothing is waiting for you right now.
+        </div>
+        <div class="row g-3">
+            {% for card in action_cards %}
+            <div class="col-xl-3 col-lg-4 col-sm-6">
+                <a class="action-card-link" href="{% url 'maintenance:complain_list' %}">
+                    <div class="action-tile c-{{ card.colour }}{% if card.count %} is-hot{% endif %}" data-action-key="{{ card.key }}">
+                        <span class="action-tile-dot"></span>
+                        <div class="action-tile-icon"><i class="fas {{ card.icon }}"></i></div>
+                        <div>
+                            <div class="action-tile-count" data-action-count>{{ card.count }}</div>
+                            <div class="action-tile-label">{{ card.label }}</div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
     <!-- Statistics Cards -->
     <div class="row mb-4">
         <div class="col-lg-3 col-md-6 mb-3">

@@ -113,7 +113,8 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'User.context_processors.side_bar',
-                'User.context_processors.base_api_url'
+                'User.context_processors.base_api_url',
+                'User.context_processors.notifications',
             ],
         },
     },

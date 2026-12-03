@@ -28,6 +28,8 @@ from django.core.files.storage import default_storage
 from django.core.exceptions import ObjectDoesNotExist
 from django.utils.datastructures import MultiValueDictKeyError
 from django.urls import reverse_lazy
+from core.models import Notification
+from core.notifications import notify, mark_issue_read, action_counts
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
@@ -152,7 +154,7 @@ class InitiateComplainView(View):
                 except Exception as e:
                     return render(request, 'user/error/404.html', {'e': str(e)})
 
-        
+        notify(Notification.EVENT_NEW, issue, request.user)
         return redirect('maintenance:complain_list')
 
 
@@ -194,6 +196,7 @@ class ComplainTrackingView(LoginRequiredMixin, View):
         if not can_view_issue(request.user, issue):
             return render(request, 'user/error/404.html', {'error': 'You do not have access to this complaint.'},
                           status=403)
+        mark_issue_read(request.user, issue.pk)
         escalations = (issue.escalations.select_related('escalated_by', 'reassigned_to', 'reassigned_by')
                        .prefetch_related('escalated_to__employee'))
         # A recipient of the open escalation can hand the ticket back to an engineer
@@ -309,6 +312,7 @@ class ComplainReviewView(View):
             # Use existing user acknowledgment flow
             issue.status = MachineIssue.STATUS_RESOLVED
             issue.save()
+            notify(Notification.EVENT_RESOLVED, issue, request.user)
 
             messages.success(request,
                 f'Complaint {issue.ticket_num} marked as RESOLVED. '
@@ -318,6 +322,7 @@ class ComplainReviewView(View):
             # Engineer says still working on it - needs approval
             issue.status = MachineIssue.STATUS_REVIEWED
             issue.save()
+            notify(Notification.EVENT_REVIEWED, issue, request.user)
 
             messages.success(request,
                 f'Review completed for complaint {issue.ticket_num}. '
@@ -907,6 +912,7 @@ def home(request):
         'resolved_today': resolved_today,
         'critical_issues': critical_issues,
         'can_view_all_issues': can_view_all,
+        'action_cards': action_counts(request.user),
     }
 
     return render(request, "user/home.html", context)
@@ -1207,6 +1213,9 @@ def user_close_complaint(request, pk):
             issue.quick_review_timestamp = None
             issue.engineer_response_hours = None
         issue.save()
+
+    if action == 'NOT_FIXED':
+        notify(Notification.EVENT_REOPENED, issue, request.user, {'feedback': feedback})
 
     logger.info(f"Ticket {issue.ticket_num}: user {request.user.username} answered feedback with {action}")
     return redirect('User:complain_track', pk=pk)

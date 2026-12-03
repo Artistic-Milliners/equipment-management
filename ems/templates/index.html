@@ -1049,6 +1049,79 @@
                 pointer-events: all;
             }
         }
+        /* ===== Notifications: bell, dropdown, badges, toast ===== */
+        .notif-wrap { position: relative; }
+        .notif-bell {
+            position: relative; width: 42px; height: 42px; border-radius: 50%;
+            border: none; background: var(--light-color); color: var(--dark-color);
+            display: flex; align-items: center; justify-content: center; font-size: 1.15rem; cursor: pointer;
+            transition: background-color .2s ease;
+        }
+        .notif-bell:hover { background: var(--border-color); }
+        .notif-bell.has-unread i { animation: notifRing 1.8s ease-in-out infinite; transform-origin: top center; }
+        @keyframes notifRing { 0%,60%,100% {transform: rotate(0)} 10%,30% {transform: rotate(14deg)} 20%,40% {transform: rotate(-14deg)} }
+        .notif-count, .nav-badge {
+            min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+            background: var(--danger-color); color: #fff; font-size: 11px; font-weight: 700;
+            display: inline-flex; align-items: center; justify-content: center; line-height: 1;
+        }
+        .notif-count { position: absolute; top: -2px; right: -2px; border: 2px solid #fff; }
+        .nav-badge { margin-left: auto; }
+        .notif-count[hidden], .nav-badge[hidden] { display: none; }
+        .notif-panel {
+            position: absolute; right: 0; top: 52px; width: 360px; max-width: calc(100vw - 24px);
+            background: #fff; border: 1px solid var(--border-color); border-radius: 12px;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, .18); z-index: 1100; overflow: hidden;
+        }
+        .notif-panel[hidden] { display: none; }
+        .notif-head {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: .75rem 1rem; border-bottom: 1px solid var(--border-color); font-weight: 600;
+        }
+        .notif-head button { border: none; background: none; color: var(--primary-color); font-size: .8rem; cursor: pointer; }
+        .notif-list { max-height: 380px; overflow-y: auto; }
+        .notif-item {
+            display: block; padding: .7rem 1rem; border-bottom: 1px solid #f1f5f9;
+            color: var(--dark-color); text-decoration: none; font-size: .85rem;
+        }
+        .notif-item:hover { background: #f8fafc; color: var(--dark-color); }
+        .notif-item.is-unread { background: #eff6ff; border-left: 3px solid var(--primary-color); }
+        .notif-item-title { font-weight: 600; }
+        .notif-item-body { color: var(--secondary-color); white-space: pre-line; margin-top: 2px;
+                           display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .notif-item-time { color: #94a3b8; font-size: .75rem; margin-top: 2px; }
+        .notif-empty { padding: 1.5rem 1rem; text-align: center; color: var(--secondary-color); font-size: .85rem; }
+        .notif-push {
+            padding: .7rem 1rem; background: #f8fafc; border-top: 1px solid var(--border-color);
+            font-size: .8rem; color: var(--secondary-color);
+        }
+        .notif-push button {
+            border: none; border-radius: 8px; padding: .45rem .8rem; font-size: .8rem; font-weight: 600;
+            background: var(--primary-color); color: #fff; cursor: pointer; width: 100%;
+        }
+        .notif-push .notif-push-on { color: var(--success-color); font-weight: 600; }
+        .notif-push .notif-link { border: none; background: none; color: var(--secondary-color);
+                                  text-decoration: underline; padding: 0; width: auto; font-weight: 400; }
+        .notif-banner {
+            position: fixed; left: 50%; transform: translateX(-50%); top: 80px; z-index: 1050;
+            background: #1e293b; color: #fff; border-radius: 12px; padding: .75rem 1rem;
+            display: flex; align-items: center; gap: .75rem; font-size: .88rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,.25); max-width: calc(100vw - 24px);
+        }
+        .notif-banner[hidden] { display: none; }
+        .notif-banner button { border: none; border-radius: 8px; padding: .4rem .8rem; font-weight: 600; cursor: pointer; }
+        .notif-banner .nb-yes { background: var(--primary-color); color: #fff; }
+        .notif-banner .nb-no { background: transparent; color: #cbd5e1; }
+        .notif-toast-stack { position: fixed; right: 16px; bottom: 16px; z-index: 1200; display: flex; flex-direction: column; gap: 8px; }
+        .notif-toast {
+            width: 320px; max-width: calc(100vw - 32px); background: #fff; border-left: 4px solid var(--primary-color);
+            border-radius: 10px; box-shadow: 0 10px 30px rgba(15,23,42,.2); padding: .75rem 1rem;
+            font-size: .85rem; color: var(--dark-color); text-decoration: none; display: block;
+            animation: notifIn .3s ease-out;
+        }
+        .notif-toast:hover { color: var(--dark-color); }
+        @keyframes notifIn { from { transform: translateY(20px); opacity: 0 } to { transform: none; opacity: 1 } }
+        @media (max-width: 576px) { .notif-panel { position: fixed; left: 12px; right: 12px; top: 74px; width: auto; } }
     </style>
 </head>
 <body>
@@ -1093,6 +1166,7 @@
                 <a href="{% url 'maintenance:complain_list' %}" class="nav-link">
                     <i class="fas fa-ticket-alt nav-icon"></i>
                     <span>Ticket List</span>
+                    <span class="nav-badge" id="navActionBadge" title="Tickets waiting for your action"{% if not notif_action_total %} hidden{% endif %}>{{ notif_action_total|default:0 }}</span>
                 </a>
             </div>
             
@@ -1180,6 +1254,23 @@
         </div>
         
         <div class="header-right">
+            {% if user.is_authenticated %}
+            <div class="notif-wrap" id="notifWrap">
+                <button type="button" class="notif-bell{% if notif_unread %} has-unread{% endif %}" id="notifBell"
+                        title="Notifications" aria-haspopup="true" aria-expanded="false">
+                    <i class="fas fa-bell"></i>
+                    <span class="notif-count" id="notifCount"{% if not notif_unread %} hidden{% endif %}>{{ notif_unread }}</span>
+                </button>
+                <div class="notif-panel" id="notifPanel" hidden>
+                    <div class="notif-head">
+                        <span>Notifications</span>
+                        <button type="button" id="notifReadAll">Mark all read</button>
+                    </div>
+                    <div class="notif-list" id="notifList"><div class="notif-empty">Loading…</div></div>
+                    <div class="notif-push" id="notifPush"></div>
+                </div>
+            </div>
+            {% endif %}
             {% if user.is_authenticated %}
             <div class="user-menu">
                 <div class="user-avatar">
@@ -1287,6 +1378,244 @@
             });
         });
     </script>
+    {% if user.is_authenticated %}
+    <div class="notif-banner" id="notifBanner" hidden>
+        <i class="fas fa-bell"></i>
+        <span>Get a desktop alert when a complaint needs your action?</span>
+        <button type="button" class="nb-yes" id="notifBannerYes">Enable alerts</button>
+        <button type="button" class="nb-no" id="notifBannerNo">Not now</button>
+    </div>
+    <div class="notif-toast-stack" id="notifToasts"></div>
+    <script>
+    /* EMS notifications: header bell, "needs your action" counts, and browser push (desktop alerts). */
+    (function () {
+        'use strict';
+        var CFG = {
+            poll: '{% url "notifications:poll" %}',
+            readAll: '{% url "notifications:read_all" %}',
+            subscribe: '{% url "notifications:subscribe" %}',
+            unsubscribe: '{% url "notifications:unsubscribe" %}',
+            sw: '{% url "notifications:service_worker" %}',
+            vapid: '{{ VAPID_PUBLIC_KEY|escapejs }}',
+            csrf: '{{ csrf_token }}',
+            user: '{{ user.pk }}',
+            pollMs: 60000
+        };
+        var $ = function (id) { return document.getElementById(id); };
+        var bell = $('notifBell'), panel = $('notifPanel'), list = $('notifList'), count = $('notifCount'),
+            pushBox = $('notifPush'), navBadge = $('navActionBadge'), banner = $('notifBanner');
+        if (!bell) return;
+
+        var baseTitle = document.title.replace(/^\(\d+\)\s*/, '');
+        var seenKey = 'emsNotifSeen-' + CFG.user;
+        var pushState = 'unsupported';   // unsupported | insecure | denied | off | on | unconfigured
+        var swReg = null;
+
+        function esc(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; }
+
+        function post(url, body) {
+            return fetch(url, {
+                method: 'POST', credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CFG.csrf },
+                body: JSON.stringify(body || {})
+            });
+        }
+
+        // ---------- rendering ----------
+        function setBadge(el, n) {
+            if (!el) return;
+            el.textContent = n > 99 ? '99+' : n;
+            el.hidden = !n;
+        }
+
+        function render(data) {
+            setBadge(count, data.unread);
+            bell.classList.toggle('has-unread', data.unread > 0);
+            setBadge(navBadge, data.action_total);
+            document.title = (data.unread ? '(' + data.unread + ') ' : '') + baseTitle;
+
+            if (!data.items.length) {
+                list.innerHTML = '<div class="notif-empty"><i class="fas fa-check-circle"></i> No notifications yet</div>';
+            } else {
+                list.innerHTML = data.items.map(function (n) {
+                    return '<a class="notif-item' + (n.unread ? ' is-unread' : '') + '" href="' + esc(n.url) + '">' +
+                        '<div class="notif-item-title">' + esc(n.title) + '</div>' +
+                        (n.body ? '<div class="notif-item-body">' + esc(n.body) + '</div>' : '') +
+                        '<div class="notif-item-time">' + esc(n.created) + '</div></a>';
+                }).join('');
+            }
+
+            // Home page "Needs your action" cards
+            Object.keys(data.actions || {}).forEach(function (key) {
+                document.querySelectorAll('[data-action-key="' + key + '"]').forEach(function (card) {
+                    var n = data.actions[key];
+                    var num = card.querySelector('[data-action-count]');
+                    if (num) num.textContent = n;
+                    card.classList.toggle('is-hot', n > 0);
+                });
+            });
+            var allClear = $('actionAllClear');
+            if (allClear) allClear.hidden = data.action_total > 0;
+
+            toastNew(data.items);
+        }
+
+        // In-page toast for alerts that arrived since the last look (skipped when the desktop pop-up covers it)
+        function toastNew(items) {
+            var last = parseInt(localStorage.getItem(seenKey) || '0', 10);
+            var newest = items.reduce(function (m, n) { return Math.max(m, n.id); }, 0);
+            if (!last) { localStorage.setItem(seenKey, String(newest || 1)); return; }   // first visit: no flood
+            if (newest <= last) return;
+            localStorage.setItem(seenKey, String(newest));
+            if (pushState === 'on') return;
+            items.filter(function (n) { return n.unread && n.id > last; }).slice(0, 3).forEach(function (n) {
+                var t = document.createElement('a');
+                t.className = 'notif-toast';
+                t.href = n.url;
+                t.innerHTML = '<div class="notif-item-title"><i class="fas fa-bell"></i> ' + esc(n.title) + '</div>' +
+                              (n.body ? '<div class="notif-item-body">' + esc(n.body) + '</div>' : '');
+                $('notifToasts').appendChild(t);
+                setTimeout(function () { t.remove(); }, 12000);
+            });
+        }
+
+        var polling = false;
+        function poll() {
+            if (polling) return;
+            polling = true;
+            fetch(CFG.poll, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (d) { if (d) render(d); })
+                .catch(function () {})
+                .then(function () { polling = false; });
+        }
+
+        // ---------- dropdown ----------
+        bell.addEventListener('click', function (e) {
+            e.stopPropagation();
+            panel.hidden = !panel.hidden;
+            bell.setAttribute('aria-expanded', String(!panel.hidden));
+            if (!panel.hidden) { poll(); renderPush(); }
+        });
+        document.addEventListener('click', function (e) {
+            if (!panel.hidden && !$('notifWrap').contains(e.target)) {
+                panel.hidden = true;
+                bell.setAttribute('aria-expanded', 'false');
+            }
+        });
+        $('notifReadAll').addEventListener('click', function () { post(CFG.readAll).then(poll); });
+
+        // ---------- browser push ----------
+        function urlB64ToUint8Array(b64) {
+            var pad = '='.repeat((4 - b64.length % 4) % 4);
+            var raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+            var out = new Uint8Array(raw.length);
+            for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+            return out;
+        }
+
+        function renderPush() {
+            var html;
+            if (pushState === 'on') {
+                html = '<span class="notif-push-on"><i class="fas fa-check-circle"></i> Desktop alerts are on for this browser.</span> ' +
+                       '<button type="button" class="notif-link" id="notifPushOff">Turn off</button>';
+            } else if (pushState === 'off') {
+                html = '<button type="button" id="notifPushOn"><i class="fas fa-bell"></i> Enable desktop alerts</button>';
+            } else if (pushState === 'denied') {
+                html = '<i class="fas fa-ban"></i> Desktop alerts are blocked. Click the icon left of the address bar, ' +
+                       'set <b>Notifications</b> to <b>Allow</b>, then reload.';
+            } else if (pushState === 'insecure') {
+                html = '<i class="fas fa-lock-open"></i> Desktop alerts need the secure address (https://).';
+            } else if (pushState === 'unconfigured') {
+                html = '<i class="fas fa-info-circle"></i> Desktop alerts are not set up on the server yet.';
+            } else {
+                html = '<i class="fas fa-info-circle"></i> This browser does not support desktop alerts.';
+            }
+            pushBox.innerHTML = html;
+            var on = $('notifPushOn'), off = $('notifPushOff');
+            if (on) on.addEventListener('click', enablePush);
+            if (off) off.addEventListener('click', disablePush);
+        }
+
+        function saveSubscription(sub) {
+            return post(CFG.subscribe, sub.toJSON()).then(function (r) {
+                if (!r.ok) throw new Error('the server did not accept the subscription (' + r.status + ')');
+            });
+        }
+
+        function enablePush() {
+            if (!swReg) return;
+            Notification.requestPermission().then(function (perm) {
+                if (perm !== 'granted') { pushState = perm === 'denied' ? 'denied' : 'off'; renderPush(); return; }
+                return swReg.pushManager.getSubscription().then(function (existing) {
+                    return existing || swReg.pushManager.subscribe({
+                        userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(CFG.vapid)
+                    });
+                }).then(saveSubscription).then(function () {
+                    pushState = 'on';
+                    banner.hidden = true;
+                    renderPush();
+                });
+            }).catch(function (err) {
+                console.error('EMS push:', err);
+                pushBox.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Could not enable desktop alerts: ' + esc(err.message);
+            });
+        }
+
+        function disablePush() {
+            swReg.pushManager.getSubscription().then(function (sub) {
+                if (!sub) return;
+                return post(CFG.unsubscribe, { endpoint: sub.endpoint }).then(function () { return sub.unsubscribe(); });
+            }).then(function () { pushState = 'off'; renderPush(); });
+        }
+
+        function initPush() {
+            if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+                pushState = 'unsupported';
+                return Promise.resolve();
+            }
+            if (!window.isSecureContext) { pushState = 'insecure'; return Promise.resolve(); }
+            if (!CFG.vapid) { pushState = 'unconfigured'; return Promise.resolve(); }
+            return navigator.serviceWorker.register(CFG.sw, { scope: '/' }).then(function () {
+                return navigator.serviceWorker.ready;
+            }).then(function (reg) {
+                swReg = reg;
+                if (Notification.permission === 'denied') { pushState = 'denied'; return; }
+                return reg.pushManager.getSubscription().then(function (sub) {
+                    if (sub && Notification.permission === 'granted') {
+                        pushState = 'on';
+                        return saveSubscription(sub).catch(function () {});   // keep the server copy in sync
+                    }
+                    pushState = 'off';
+                    if (Notification.permission === 'default' && !localStorage.getItem('emsNotifBannerDismissed')) {
+                        banner.hidden = false;
+                    }
+                });
+            }).catch(function (err) {
+                console.error('EMS service worker:', err);
+                pushState = 'unsupported';
+            });
+        }
+
+        $('notifBannerYes').addEventListener('click', function () { banner.hidden = true; enablePush(); });
+        $('notifBannerNo').addEventListener('click', function () {
+            banner.hidden = true;
+            localStorage.setItem('emsNotifBannerDismissed', '1');
+        });
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.addEventListener('message', function (e) {
+                if (e.data && e.data.type === 'ems-push') poll();
+            });
+        }
+
+        // ---------- start ----------
+        initPush().then(function () { renderPush(); poll(); });
+        setInterval(function () { if (!document.hidden) poll(); }, CFG.pollMs);
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
+    })();
+    </script>
+    {% endif %}
    </body>
 </html>
 

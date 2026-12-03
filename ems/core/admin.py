@@ -524,3 +524,21 @@ class CustomUserAdmin(UserAdmin):
     list_filter = UserAdmin.list_filter + ("is_employee", "is_contractor")
     filter_horizontal = ("groups", "user_permissions")  # ensures the Groups selector appears
     search_fields = ("username", "email")
+
+
+from .models import Notification, PushSubscription
+
+
+@admin.register(Notification)
+class NotificationAdmin(admin.ModelAdmin):
+    list_display = ('created_at', 'recipient', 'event', 'title', 'read_at')
+    list_filter = ('event', ('read_at', admin.EmptyFieldListFilter))
+    search_fields = ('title', 'recipient__username', 'issue__ticket_num')
+    raw_id_fields = ('recipient', 'issue')
+
+
+@admin.register(PushSubscription)
+class PushSubscriptionAdmin(admin.ModelAdmin):
+    list_display = ('user', 'user_agent', 'created_at', 'last_success_at')
+    search_fields = ('user__username', 'user_agent')
+    raw_id_fields = ('user',)

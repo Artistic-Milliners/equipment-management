@@ -17,3 +17,16 @@ def base_api_url(request):
         'API_BASE_URL': settings.API_BASE_URL,
         'API_PORT': settings.API_PORT
     }
+
+
+def notifications(request):
+    """Header bell / sidebar badge counts and the push key, on every page for logged-in users."""
+    user = getattr(request, 'user', None)
+    if user is None or not user.is_authenticated:
+        return {}
+    from core.notifications import action_counts, action_total, unread_count
+    return {
+        'VAPID_PUBLIC_KEY': settings.VAPID_PUBLIC_KEY,
+        'notif_unread': unread_count(user),
+        'notif_action_total': action_total(action_counts(user)),
+    }

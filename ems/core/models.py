@@ -835,3 +835,61 @@ class WorkSession(models.Model):
         if comments:
             self.comments = comments
         self.save()
+
+class Notification(models.Model):
+    """One alert for one user about a complaint (drives the header bell, home counts and browser push)."""
+
+    EVENT_NEW = 'NEW'
+    EVENT_REOPENED = 'REOPENED'
+    EVENT_ACCEPTED = 'ACCEPTED'
+    EVENT_USER_FEEDBACK = 'USER_FEEDBACK'
+    EVENT_RESOLVED = 'RESOLVED'
+    EVENT_REVIEWED = 'REVIEWED'
+    EVENT_APPROVED = 'APPROVED'
+    EVENT_REJECTED = 'REJECTED'
+    EVENT_ESCALATED = 'ESCALATED'
+    EVENT_REASSIGNED = 'REASSIGNED'
+
+    EVENT_CHOICES = [
+        (EVENT_NEW, 'New complaint'),
+        (EVENT_REOPENED, 'Complaint reopened'),
+        (EVENT_ACCEPTED, 'Accepted by a department'),
+        (EVENT_USER_FEEDBACK, 'Waiting for your confirmation'),
+        (EVENT_RESOLVED, 'Marked resolved'),
+        (EVENT_REVIEWED, 'Waiting for approval'),
+        (EVENT_APPROVED, 'Approved'),
+        (EVENT_REJECTED, 'Rejected'),
+        (EVENT_ESCALATED, 'Escalated to you'),
+        (EVENT_REASSIGNED, 'Assigned to you'),
+    ]
+
+    recipient = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='notifications')
+    issue = models.ForeignKey(MachineIssue, on_delete=models.CASCADE, null=True, blank=True,
+                              related_name='notifications')
+    event = models.CharField(max_length=20, choices=EVENT_CHOICES)
+    title = models.CharField(max_length=200)
+    body = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    read_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [models.Index(fields=['recipient', 'read_at'], name='core_notif_recipient_read')]
+
+    def __str__(self):
+        return f"{self.recipient} - {self.title}"
+
+
+class PushSubscription(models.Model):
+    """A browser that agreed to receive push notifications for a user (one row per browser)."""
+
+    user = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='push_subscriptions')
+    endpoint = models.URLField(max_length=1000, unique=True)
+    p256dh = models.CharField(max_length=200)
+    auth = models.CharField(max_length=100)
+    user_agent = models.CharField(max_length=300, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_success_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.user} - {self.user_agent[:40] or self.endpoint[:40]}"

@@ -15,6 +15,8 @@ from django.utils import timezone
 import logging
 from django.contrib import messages
 from core.access import visible_machines
+from core.models import Notification
+from core.notifications import notify, mark_issue_read, unread_issue_ids
 
 @login_required
 def get_machines(request):
@@ -148,7 +150,8 @@ def view_complains(request):
         'emp': emp,
         'is_approver': is_approver,
         'is_engineer': is_engineer,
-        'pending_temp_issues_count': pending_temp_issues_count
+        'pending_temp_issues_count': pending_temp_issues_count,
+        'alert_issue_ids': unread_issue_ids(request.user),
     })
 
 
@@ -254,6 +257,7 @@ def closed_complaints_archive(request):
 
 def complain_detail(request, pk):
     issue = MachineIssue.objects.get(pk=pk)
+    mark_issue_read(request.user, issue.pk)
     
     # Check if user has permission to approve
     can_approve = request.user.has_perm('core.can_approve_complaint') or request.user.groups.filter(name='Approvers').exists()
@@ -322,6 +326,7 @@ def quick_review(request, pk):
     logger = logging.getLogger(__name__)
     if request.method == 'GET':
         issue = MachineIssue.objects.get(pk=pk)
+        mark_issue_read(request.user, issue.pk)
         # Calculate elapsed time since complaint was raised
         elapsed = timezone.now() - issue.date_time
         elapsed_hours = int(elapsed.total_seconds() // 3600)
@@ -404,6 +409,7 @@ def quick_review(request, pk):
                     commenter=engineer,
                     comment=comments,
                 )
+            notify(Notification.EVENT_USER_FEEDBACK, issue, request.user)
             logger.info(f"✓ Status updated to RESOLVED")
             logger.info(f"  - Quick review timestamp: {issue.quick_review_timestamp}")
             logger.info(f"  - Engineer response time: {issue.engineer_response_hours:.2f} hours")
@@ -451,6 +457,8 @@ def quick_review(request, pk):
                     issue.engineer_response_hours = (issue.quick_review_timestamp - issue.date_time).total_seconds() / 3600
                 issue.save()
 
+            notify(Notification.EVENT_ESCALATED, issue, request.user,
+                   {'reason': reason, 'recipient_ids': list(recipients.values_list('pk', flat=True))})
             logger.info(f"Ticket {issue.ticket_num} escalated by {request.user.username} to "
                         f"{', '.join(u.username for u in recipients)}")
             return redirect('maintenance:complain_list')
@@ -503,6 +511,7 @@ def reassign_escalation(request, pk):
         issue.status = MachineIssue.STATUS_IN_PROGRESS
         issue.save()
 
+    notify(Notification.EVENT_REASSIGNED, issue, request.user, {'engineer': engineer, 'remarks': remarks})
     logging.getLogger(__name__).info(f"Ticket {issue.ticket_num} reassigned by {request.user.username} to {engineer.name}")
     return track_url
 
@@ -549,6 +558,7 @@ def accept_complaint(request, pk):
             issue=issue, commenter=engineer,
             comment=f'Accepted for the {engineer.department.name} department by {engineer.name}.')
 
+    notify(Notification.EVENT_ACCEPTED, issue, request.user)
     logging.getLogger(__name__).info(
         f"Ticket {issue.ticket_num} accepted by {request.user.username} for {engineer.department.name}")
     return review_url
@@ -643,6 +653,8 @@ def complain_approve(request, pk):
 
         issue.save()
         logger.info(f"Issue status updated to: {issue.status}")
+        notify(Notification.EVENT_APPROVED if issue.status == MachineIssue.STATUS_APPROVED
+               else Notification.EVENT_REJECTED, issue, request.user, {'comment': comment})
         
         # Create or update approval record
         try:

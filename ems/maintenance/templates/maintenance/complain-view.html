@@ -597,6 +597,12 @@
     }
 
     /* New-issue indicator dot */
+    .tm-alert-pill {
+        display: inline-flex; align-items: center; gap: 3px; margin-left: 6px;
+        font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 10px;
+        background: #ef4444; color: #fff; vertical-align: middle;
+    }
+
     .tm-new-dot {
         position: absolute;
         top: 10px;
@@ -1729,6 +1735,7 @@
                 user: "{{ issue.user.name }}",
                 department: "{% if issue.error_department %}{{ issue.error_department.name|escapejs }}{% else %}Awaiting acceptance (Electrical / Mechanical){% endif %}",
                 awaiting_acceptance: {{ issue.awaiting_acceptance|yesno:"true,false" }},
+                has_alert: {% if issue.pk in alert_issue_ids %}true{% else %}false{% endif %},
                 date: "{{ issue.date_time|date:'Y-m-d' }}",
                 timestamp: {{ issue.date_time|date:'U'|default:0 }},
                 date_display: "{{ issue.date_time|date:'M d, Y' }}",
@@ -1935,7 +1942,8 @@
                     newDot +
                     '<div class="tm-ticket-body">' +
                         '<div class="tm-ticket-row1">' +
-                            '<span class="tm-ticket-id"><i class="fas fa-ticket-alt"></i>#' + t.ticket_num + '</span>' +
+                            '<span class="tm-ticket-id"><i class="fas fa-ticket-alt"></i>#' + t.ticket_num +
+                                (t.has_alert ? ' <span class="tm-alert-pill"><i class="fas fa-bell"></i> New</span>' : '') + '</span>' +
                             '<span class="tm-status-pill ' + statusClass + '">' + (STATUS_LABELS[t.status] || t.status) + '</span>' +
                         '</div>' +
                         (t.awaiting_acceptance

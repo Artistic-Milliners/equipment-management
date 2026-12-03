@@ -22,6 +22,7 @@ from django.conf.urls.static import static
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('', include("core.urls", namespace='notifications')),
     path('',include("User.urls", namespace='User')),
     path('', include("maintenance.urls", namespace='maintenace')),
     path('api/', include("api.urls", namespace='api'))
