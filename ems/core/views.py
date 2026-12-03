@@ -96,3 +96,18 @@ def open_notification(request, pk):
         note.read_at = timezone.now()
         note.save(update_fields=['read_at'])
     return redirect(target_url(request.user, note.issue))
+
+
+@require_GET
+def manifest(request):
+    """Web app manifest: makes EMS installable ("Add to Home Screen" / "Install app")."""
+    response = HttpResponse(render_to_string('core/manifest.webmanifest', request=request),
+                            content_type='application/manifest+json')
+    response['Cache-Control'] = 'no-cache'
+    return response
+
+
+@require_GET
+def offline(request):
+    """Shown by the service worker when the installed app is opened without a connection to the server."""
+    return HttpResponse(render_to_string('core/offline.html', request=request))

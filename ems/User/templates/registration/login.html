@@ -4,9 +4,17 @@
   <head>
     <meta charset="utf-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <title></title>
+    <title>EMS - Login</title>
     <meta name="description" content="" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="manifest" href="{% url 'notifications:manifest' %}">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="EMS">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="{% static 'pwa/apple-touch-icon.png' %}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'pwa/icon-192.png' %}">
     <link rel="stylesheet" href="{% static 'User/login.css' %}" />
     <style>
       
@@ -59,5 +67,10 @@
     </div>
 
     <script src="" async defer></script>
+    <script>
+      if ('serviceWorker' in navigator && window.isSecureContext) {
+        navigator.serviceWorker.register("{% url 'notifications:service_worker' %}", { scope: '/' }).catch(function () {});
+      }
+    </script>
   </body>
 </html>

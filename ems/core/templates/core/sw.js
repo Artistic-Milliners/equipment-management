@@ -1,8 +1,34 @@
-{% load static %}/* EMS service worker: shows complaint alerts pushed by the server, even with no EMS tab open. */
+{% load static %}/* EMS service worker: makes the app installable, shows an offline page, and shows complaint alerts
+   pushed by the server even with no EMS window open. */
 const EMS_ICON = '{% static "index/images/fulllogo_transparent_nobuffer.png" %}';
 
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+const OFFLINE_CACHE = 'ems-offline-v1';
+const OFFLINE_URL = '{% url "notifications:offline" %}';
+
+self.addEventListener('install', (event) => {
+    event.waitUntil(
+        caches.open(OFFLINE_CACHE)
+            .then((cache) => cache.add(new Request(OFFLINE_URL, { cache: 'reload' })))
+            .then(() => self.skipWaiting())
+    );
+});
+
+self.addEventListener('activate', (event) => {
+    event.waitUntil(
+        caches.keys()
+            .then((keys) => Promise.all(keys.filter((k) => k.startsWith('ems-') && k !== OFFLINE_CACHE)
+                                            .map((k) => caches.delete(k))))
+            .then(() => self.clients.claim())
+    );
+});
+
+// Pages always come from the server (no stale data); only when the server can't be reached
+// (e.g. the phone is off the plant network) show the offline page instead of a browser error.
+self.addEventListener('fetch', (event) => {
+    const req = event.request;
+    if (req.mode !== 'navigate' || req.method !== 'GET') return;
+    event.respondWith(fetch(req).catch(() => caches.match(OFFLINE_URL)));
+});
 
 self.addEventListener('push', (event) => {
     let data = {};

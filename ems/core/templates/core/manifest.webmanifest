@@ -1,0 +1,23 @@
+{% load static %}{
+  "id": "/",
+  "name": "EMS - Equipment Management System",
+  "short_name": "EMS",
+  "description": "Raise and track equipment complaints, and get alerts when a complaint needs your action.",
+  "start_url": "{% url 'User:home' %}?source=app",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "prefer_related_applications": false,
+  "icons": [
+    {"src": "{% static 'pwa/icon-192.png' %}", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "{% static 'pwa/icon-512.png' %}", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "{% static 'pwa/maskable-512.png' %}", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "New Complaint", "short_name": "New", "url": "{% url 'User:create_complain' %}",
+     "icons": [{"src": "{% static 'pwa/icon-96.png' %}", "sizes": "96x96", "type": "image/png"}]},
+    {"name": "Ticket List", "short_name": "Tickets", "url": "{% url 'maintenance:complain_list' %}",
+     "icons": [{"src": "{% static 'pwa/icon-96.png' %}", "sizes": "96x96", "type": "image/png"}]}
+  ]
+}

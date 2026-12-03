@@ -7,6 +7,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <link rel="manifest" href="{% url 'notifications:manifest' %}">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="EMS">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="{% static 'pwa/apple-touch-icon.png' %}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'pwa/icon-192.png' %}">
     
     {% block title %}
     <title>EMS - Equipment Management System</title>
@@ -1112,6 +1120,22 @@
         .notif-banner button { border: none; border-radius: 8px; padding: .4rem .8rem; font-weight: 600; cursor: pointer; }
         .notif-banner .nb-yes { background: var(--primary-color); color: #fff; }
         .notif-banner .nb-no { background: transparent; color: #cbd5e1; }
+        .pwa-banner {
+            position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 1150;
+            background: #0f172a; color: #fff; border-radius: 16px; padding: .85rem 1rem;
+            display: flex; align-items: center; gap: .75rem; box-shadow: 0 12px 32px rgba(0,0,0,.35);
+            animation: notifIn .3s ease-out; max-width: 560px; margin: 0 auto;
+        }
+        .pwa-banner[hidden] { display: none; }
+        .pwa-banner-icon { width: 48px; height: 48px; border-radius: 12px; flex: 0 0 48px; }
+        .pwa-banner-text { flex: 1; min-width: 0; }
+        .pwa-banner-title { font-weight: 700; font-size: .95rem; }
+        .pwa-banner-sub { font-size: .8rem; color: #cbd5e1; margin-top: 2px; }
+        .pwa-banner-actions { display: flex; flex-direction: column; gap: 4px; }
+        .pwa-banner button { border: none; border-radius: 8px; padding: .45rem .9rem; font-weight: 700; font-size: .85rem; cursor: pointer; white-space: nowrap; }
+        .pwa-install { background: #facc15; color: #0f172a; }
+        .pwa-install[hidden] { display: none; }
+        .pwa-later { background: transparent; color: #94a3b8; font-weight: 500 !important; }
         .notif-toast-stack { position: fixed; right: 16px; bottom: 16px; z-index: 1200; display: flex; flex-direction: column; gap: 8px; }
         .notif-toast {
             width: 320px; max-width: calc(100vw - 32px); background: #fff; border-left: 4px solid var(--primary-color);
@@ -1386,6 +1410,76 @@
         <button type="button" class="nb-no" id="notifBannerNo">Not now</button>
     </div>
     <div class="notif-toast-stack" id="notifToasts"></div>
+    <div class="pwa-banner" id="pwaBanner" hidden>
+        <img src="{% static 'pwa/icon-192.png' %}" alt="" class="pwa-banner-icon">
+        <div class="pwa-banner-text">
+            <div class="pwa-banner-title">Install the EMS app</div>
+            <div class="pwa-banner-sub" id="pwaBannerSub">Open EMS from your home screen like a normal app and get complaint alerts.</div>
+        </div>
+        <div class="pwa-banner-actions">
+            <button type="button" class="pwa-install" id="pwaInstall">Install</button>
+            <button type="button" class="pwa-later" id="pwaLater" aria-label="Not now">Not now</button>
+        </div>
+    </div>
+    <script>
+    /* EMS installable app: "Install the EMS app" banner on phones (Android: one-tap install; iPhone: instructions). */
+    window.EMSApp = (function () {
+        'use strict';
+        var ua = navigator.userAgent || '';
+        var isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+        var isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        var isMobile = isIOS || /Android|Mobi/i.test(ua) || window.matchMedia('(max-width: 900px) and (pointer: coarse)').matches;
+        var DISMISS_KEY = 'emsPwaDismissedAt', REMIND_DAYS = 7;
+        var deferred = null;
+        var app = { isIOS: isIOS, isStandalone: isStandalone, isMobile: isMobile };
+
+        function recentlyDismissed() {
+            var t = parseInt(localStorage.getItem(DISMISS_KEY) || '0', 10);
+            return t && (Date.now() - t) < REMIND_DAYS * 864e5;
+        }
+        function banner() { return document.getElementById('pwaBanner'); }
+        function show(iosMode) {
+            var b = banner();
+            if (!b || isStandalone || !isMobile || recentlyDismissed()) return;
+            if (iosMode) {
+                document.getElementById('pwaBannerSub').innerHTML =
+                    'Tap <b>Share</b> <i class="fas fa-arrow-up-from-bracket"></i> at the bottom of Safari, ' +
+                    'then <b>Add to Home Screen</b>.';
+                document.getElementById('pwaInstall').hidden = true;
+                document.getElementById('pwaLater').textContent = 'Got it';
+            }
+            b.hidden = false;
+        }
+        function hide() { var b = banner(); if (b) b.hidden = true; }
+
+        // Android / Chrome / Edge / Samsung Internet: the browser tells us the app can be installed
+        window.addEventListener('beforeinstallprompt', function (e) {
+            e.preventDefault();
+            deferred = e;
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { show(false); });
+            else show(false);
+        });
+        window.addEventListener('appinstalled', function () { deferred = null; hide(); });
+
+        document.addEventListener('DOMContentLoaded', function () {
+            var install = document.getElementById('pwaInstall'), later = document.getElementById('pwaLater');
+            if (!install) return;
+            install.addEventListener('click', function () {
+                if (!deferred) return;
+                deferred.prompt();
+                deferred.userChoice.then(function (choice) {
+                    if (choice.outcome !== 'accepted') localStorage.setItem(DISMISS_KEY, String(Date.now()));
+                    deferred = null;
+                    hide();
+                });
+            });
+            later.addEventListener('click', function () { localStorage.setItem(DISMISS_KEY, String(Date.now())); hide(); });
+            // iPhone/iPad have no install prompt: show how to add EMS to the Home Screen instead
+            if (isIOS && !isStandalone) show(true);
+        });
+        return app;
+    })();
+    </script>
     <script>
     /* EMS notifications: header bell, "needs your action" counts, and browser push (desktop alerts). */
     (function () {
@@ -1526,6 +1620,10 @@
                        'set <b>Notifications</b> to <b>Allow</b>, then reload.';
             } else if (pushState === 'insecure') {
                 html = '<i class="fas fa-lock-open"></i> Desktop alerts need the secure address (https://).';
+            } else if (pushState === 'ios-install') {
+                html = '<i class="fas fa-mobile-alt"></i> On iPhone, alerts work in the installed app: tap ' +
+                       '<b>Share</b> <i class="fas fa-arrow-up-from-bracket"></i> then <b>Add to Home Screen</b>, ' +
+                       'open EMS from the Home Screen and enable alerts there.';
             } else if (pushState === 'unconfigured') {
                 html = '<i class="fas fa-info-circle"></i> Desktop alerts are not set up on the server yet.';
             } else {
@@ -1570,13 +1668,17 @@
         }
 
         function initPush() {
-            if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-                pushState = 'unsupported';
-                return Promise.resolve();
-            }
             if (!window.isSecureContext) { pushState = 'insecure'; return Promise.resolve(); }
-            if (!CFG.vapid) { pushState = 'unconfigured'; return Promise.resolve(); }
-            return navigator.serviceWorker.register(CFG.sw, { scope: '/' }).then(function () {
+            if (!('serviceWorker' in navigator)) { pushState = 'unsupported'; return Promise.resolve(); }
+            // Registered for everyone: the service worker also makes EMS installable as an app
+            var registered = navigator.serviceWorker.register(CFG.sw, { scope: '/' });
+            if (!('PushManager' in window) || !('Notification' in window)) {
+                // iPhone/iPad only allow alerts for apps added to the Home Screen
+                pushState = (EMSApp.isIOS && !EMSApp.isStandalone) ? 'ios-install' : 'unsupported';
+                return registered.catch(function () {});
+            }
+            if (!CFG.vapid) { pushState = 'unconfigured'; return registered.catch(function () {}); }
+            return registered.then(function () {
                 return navigator.serviceWorker.ready;
             }).then(function (reg) {
                 swReg = reg;
