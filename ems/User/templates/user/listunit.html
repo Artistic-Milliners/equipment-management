@@ -1,20 +1,29 @@
-{% extends "user/home.html" %}
+{% extends "index.html" %}
+
+{% block title %}<title>Units | EMS</title>{% endblock title %}
+{% block page-title %}Units{% endblock page-title %}
 
 {% block main-body %}
-
-
-<a href="{% url 'User:create_unit' %}"><input type="button" class="btn-btn-primary" value="Add new Unit"></a>
-{% if units %}
-
-
-<ul>
-    {% for unit in units  %}
-    <li>{{ unit.name }}</li>
-    {% endfor %}    
-</ul>
-
-
-
-{% endif %}
-
+<div class="ems-page">
+    <div class="ems-page-head">
+        <div>
+            <h1><i class="fas fa-building text-primary"></i> Units</h1>
+            <p>Plants / sites that departments belong to.</p>
+        </div>
+        <a href="{% url 'User:create_unit' %}" class="btn btn-primary"><i class="fas fa-plus"></i> Add unit</a>
+    </div>
+    <ul class="ems-list">
+        {% for unit in units %}
+        <li class="ems-list-item">
+            <span class="ems-avatar"><i class="fas fa-industry"></i></span>
+            <span>
+                <span class="d-block fw-semibold">{{ unit.name }}</span>
+                <span class="ems-sub">{{ unit.id }}{% if unit.location %} · {{ unit.location }}{% endif %}</span>
+            </span>
+        </li>
+        {% empty %}
+        <li class="ems-empty">No units yet. Add the first one.</li>
+        {% endfor %}
+    </ul>
+</div>
 {% endblock main-body %}

@@ -17,7 +17,17 @@
     <link rel="icon" type="image/png" sizes="192x192" href="{% static 'pwa/icon-192.png' %}">
     <link rel="stylesheet" href="{% static 'User/login.css' %}" />
     <style>
-      
+      /* Mobile first: big, easy-to-tap fields; no zoom-in on iPhone (inputs need 16px+) */
+      form { width: 100%; max-width: 360px; margin: 0 auto; }
+      form input { font-size: 16px; min-height: 50px; border-radius: 12px; margin: .5em 0; width: 100%; box-sizing: border-box; }
+      form button {
+        width: 100%; min-height: 50px; font-size: 1.05rem; font-weight: 700; border-radius: 12px;
+        background-color: #ffd43a; color: #2d3e5c; border: 0; cursor: pointer;
+      }
+      .error h1 { font-size: 14px; }
+      .inner-container { width: min(92vw, 420px); padding-left: 1rem; padding-right: 1rem; box-sizing: border-box; }
+      .top-bar img { width: min(40vw, 160px); }
+      @media (min-width: 768px) { form button { width: 100%; } }
     </style>
   </head>
   <body>
@@ -56,10 +66,10 @@
           {% csrf_token %}
 
           {% comment %} <label for="username">UserName</label> {% endcomment %}
-          <input class="box" type="text" name="username" id="username" placeholder="username"/>
+          <input class="box" type="text" name="username" id="username" placeholder="Username" autocomplete="username" autocapitalize="none" autocorrect="off" required/>
 
           {% comment %} <label for="passowrd">Password</label> {% endcomment %}
-          <input class="box" type="password" name="password" id="password" placeholder="password"/>
+          <input class="box" type="password" name="password" id="password" placeholder="Password" autocomplete="current-password" required/>
 
           <button type="submit">Log In</button>
         </form>

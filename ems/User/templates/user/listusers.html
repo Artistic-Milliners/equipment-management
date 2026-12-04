@@ -1,12 +1,33 @@
-{% extends "user/home.html" %}
-{% block title %}
-    Users List
-{% endblock title %}
+{% extends "index.html" %}
+
+{% block title %}<title>Users | EMS</title>{% endblock title %}
+{% block page-title %}Users{% endblock page-title %}
 
 {% block main-body %}
-    <ul>
-        {% for user in users %}
-            <a href="{% url 'User:detail_user' pk=user.pk %}"><li>{{user.name}}</li></a>  
+<div class="ems-page">
+    <div class="ems-page-head">
+        <div>
+            <h1><i class="fas fa-users text-primary"></i> Users</h1>
+            <p>{{ users|length }} employee{{ users|length|pluralize }}</p>
+        </div>
+    </div>
+    <input type="search" class="form-control ems-search" placeholder="Search by name or department…"
+           oninput="var q=this.value.toLowerCase();document.querySelectorAll('#userList li').forEach(function(li){li.hidden=li.textContent.toLowerCase().indexOf(q)<0;});">
+    <ul class="ems-list" id="userList">
+        {% for emp in users %}
+        <li>
+            <a href="{% url 'User:detail_user' pk=emp.pk %}">
+                <span class="ems-avatar">{{ emp.name|first|upper }}</span>
+                <span>
+                    <span class="d-block fw-semibold">{{ emp.name }}</span>
+                    <span class="ems-sub">{{ emp.department.name|default:"No department" }}{% if emp.designation %} · {{ emp.designation }}{% endif %}</span>
+                </span>
+                <i class="fas fa-chevron-right ems-chev"></i>
+            </a>
+        </li>
+        {% empty %}
+        <li class="ems-empty">No users yet.</li>
         {% endfor %}
     </ul>
+</div>
 {% endblock main-body %}

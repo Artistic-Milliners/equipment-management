@@ -28,6 +28,7 @@ from django.core.files.storage import default_storage
 from django.core.exceptions import ObjectDoesNotExist
 from django.utils.datastructures import MultiValueDictKeyError
 from django.urls import reverse_lazy
+from django.db.models import ProtectedError
 from core.models import Notification
 from core.notifications import notify, mark_issue_read, action_counts
 from rest_framework.views import APIView
@@ -55,7 +56,7 @@ class ListUsers(ListView):
 class DetailUserView(DetailView):
     
     model = Employee
-    context_object_name = 'user'
+    context_object_name = 'employee'  # not 'user': that would replace the logged-in user in the page header
     template_name = "user/detailUser.html"
 
 
@@ -968,8 +969,9 @@ def add_machine(request):
 
 def edit_machine(request,pk):
 
-    machine_val = models.Machines.objects.get(pk=pk)
-    return render(request, "user/update_machine.html", {'machine_val':machine_val})
+    machine_val = get_object_or_404(models.Machines, pk=pk)
+    return render(request, "user/update_machine.html",
+                  {'machine_val': machine_val, 'equipments': models.Equipment.objects.order_by('name')})
 
 @csrf_exempt
 def update_machine(request,pk):
@@ -996,8 +998,11 @@ def update_machine(request,pk):
         machine.type_of_machine = machine_type
         machine.name=name
         machine.model=model
-        machine.purchase_cost=purchase_cost
-        machine.machine_hours=machine_hours
+        if purchase_cost not in (None, ''):
+            machine.purchase_cost = purchase_cost
+        if machine_hours not in (None, ''):
+            # Only change the hours when a value was entered (an empty field used to wipe them)
+            machine.machine_hours = machine_hours
         machine.sync_manufacturer()
         machine.save()
 
@@ -1032,11 +1037,17 @@ def update_machine(request,pk):
 
 
 def delete_machine(request, pk):
-    if pk:
-        machine = models.Machines.objects.get(pk=pk)
+    # Only a confirmed POST from the machine page deletes; opening the URL does nothing
+    if request.method != 'POST':
+        return redirect('User:machineDetail', pk=pk)
+    machine = get_object_or_404(models.Machines, pk=pk)
+    try:
         machine.delete()
-        return redirect("User:home") 
-    return redirect("User:home") 
+    except ProtectedError:
+        messages.error(request, f'{machine.name} has complaints recorded against it, so it cannot be deleted.')
+        return redirect('User:machineDetail', pk=pk)
+    messages.success(request, f'{machine.name} was deleted.')
+    return redirect("User:home")
 
 
 def spare_view(request):

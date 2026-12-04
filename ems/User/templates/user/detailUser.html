@@ -1,12 +1,26 @@
-{% extends "user/home.html" %}
-{% block title %}
-  User Detail
-{% endblock title %}
+{% extends "index.html" %}
+
+{% block title %}<title>{{ employee.name }} | EMS</title>{% endblock title %}
+{% block page-title %}User Detail{% endblock page-title %}
 
 {% block main-body %}
-  <ul>
-    <li> {{user.name}} </li>
-    <li> {{user.department.name}} </li>
-    <li> {{user.designation}} </li>
-  </ul>
+<div class="ems-page">
+    <a href="{% url 'User:list_users' %}" class="ems-back"><i class="fas fa-arrow-left"></i> Users</a>
+    <div class="ems-card" style="display: flex; align-items: center; gap: 1rem;">
+        <span class="user-avatar" style="width: 56px; height: 56px; font-size: 1.4rem; flex: 0 0 56px;">{{ employee.name|first|upper }}</span>
+        <div style="min-width: 0;">
+            <h1 style="font-size: 1.25rem; font-weight: 700; margin: 0;">{{ employee.name }}</h1>
+            <div class="text-muted" style="font-size: .9rem;">@{{ employee.user.username }}</div>
+        </div>
+    </div>
+    <div class="ems-card">
+        <dl class="ems-dl">
+            <div><dt>Department</dt><dd>{{ employee.department.name|default:"-" }}</dd></div>
+            <div><dt>Designation</dt><dd>{{ employee.designation|default:"-" }}</dd></div>
+            <div><dt>Email</dt><dd>{{ employee.user.email|default:"-" }}</dd></div>
+            <div><dt>Roles</dt><dd>{% for g in employee.user.groups.all %}<span class="ems-chip">{{ g.name }}</span>{% empty %}-{% endfor %}</dd></div>
+            <div><dt>Active</dt><dd>{{ employee.user.is_active|yesno:"Yes,No" }}</dd></div>
+        </dl>
+    </div>
+</div>
 {% endblock main-body %}

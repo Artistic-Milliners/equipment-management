@@ -291,7 +291,7 @@
                 </div>
                 <div class="info-item">
                     <span class="info-label">Assigned To</span>
-                    <span class="info-value">{{ issue.machineissue.assignPerson.name|default:issue.machineissue.assignDepartment.name }}</span>
+                    <span class="info-value">{% firstof issue.machineissue.assignPerson.name issue.machineissue.assignDepartment.name "Not assigned" %}</span>
                 </div>
                 <div class="info-item">
                     <span class="info-label">Review Date</span>

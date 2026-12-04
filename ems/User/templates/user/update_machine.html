@@ -1,35 +1,52 @@
-{% extends "user/home.html" %}
+{% extends "index.html" %}
+
+{% block title %}<title>Edit {{ machine_val.name }} | EMS</title>{% endblock title %}
+{% block page-title %}Edit Machine{% endblock page-title %}
 
 {% block main-body %}
-<form action="{% url 'User:update_machine' pk= machine_val.pk %}" method="post" enctype="multipart/form-data">
-    {% csrf_token %}
-s
-    <div class="mb-3">
-      <label for="machine-type" class="form-label">Type</label>
-      <input name="type-of-machine" value="{{machine_val.type_of_machine}}" type="text" class="form-control" id="exampleInputPassword1">
-    </div>
-    
-    <div class="mb-3">
-      <label for="machine-name" class="form-label">Machine Name</label>
-      <input name="name" value="{{machine_val.name}}" type="text" class="form-control" id="exampleInputEmail1" aria-describedby="emailHelp">
+<div class="ems-page">
+    <a href="{% url 'User:machineDetail' pk=machine_val.pk %}" class="ems-back"><i class="fas fa-arrow-left"></i> {{ machine_val.name }}</a>
+    <div class="ems-page-head">
+        <div><h1><i class="fas fa-pen text-primary"></i> Edit machine</h1></div>
     </div>
 
-    <div class="mb-3">
-      <label for="machine-model" class="form-label">Model</label>
-      <input name="model" value="{{machine_val.model}}" type="text" class="form-control" id="exampleInputPassword1">
-    </div>
-
-    <div class="mb-3">
-        <label for="machine-cost" class="form-label">Cost</label>
-        <input name="purchase_cost" value="{{machine_val.purchase_cost}}" type="text" class="form-control" id="machine-cost">
-    </div>
-
-    <div class="mb-3">
-        <label for="machine-image" class="form-label">Upload Image</label>
-        <input name="machine-image" type="file" class="form-control" id="machine-image">
-    </div>
-
-    <input class="btn btn-primary" type="submit" value="Submit" name="" id="">
-  </form>
-
+    <form action="{% url 'User:update_machine' pk=machine_val.pk %}" method="post" enctype="multipart/form-data" class="ems-card">
+        {% csrf_token %}
+        <div class="ems-form-grid two-col">
+            <div class="ems-field">
+                <label for="machine-name">Machine name *</label>
+                <input name="name" value="{{ machine_val.name }}" type="text" class="form-control" id="machine-name" required>
+            </div>
+            <div class="ems-field">
+                <label for="machine-type">Equipment type *</label>
+                <select name="type-of-machine" id="machine-type" class="form-select" required>
+                    {% for e in equipments %}
+                    <option value="{{ e.name }}"{% if e.pk == machine_val.type_of_machine_id %} selected{% endif %}>{{ e.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="ems-field">
+                <label for="machine-model">Model</label>
+                <input name="model" value="{{ machine_val.model|default:'' }}" type="text" class="form-control" id="machine-model">
+            </div>
+            <div class="ems-field">
+                <label for="machine-hours">Machine hours</label>
+                <input name="machine-hours" value="{{ machine_val.machine_hours|default_if_none:'' }}" type="number" inputmode="numeric" min="0" class="form-control" id="machine-hours">
+            </div>
+            <div class="ems-field">
+                <label for="machine-cost">Purchase cost</label>
+                <input name="purchase_cost" value="{{ machine_val.purchase_cost|stringformat:'g' }}" type="number" inputmode="decimal" min="0" step="any" class="form-control" id="machine-cost">
+            </div>
+            <div class="ems-field">
+                <label for="machine-image">New photo</label>
+                <input name="machine-image" type="file" accept="image/*" class="form-control" id="machine-image">
+                <div class="hint">Leave empty to keep the current photo.</div>
+            </div>
+        </div>
+        <div class="ems-actions">
+            <a href="{% url 'User:machineDetail' pk=machine_val.pk %}" class="btn btn-light">Cancel</a>
+            <button class="btn btn-primary" type="submit"><i class="fas fa-check"></i> Save changes</button>
+        </div>
+    </form>
+</div>
 {% endblock main-body %}

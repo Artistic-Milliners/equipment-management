@@ -62,6 +62,32 @@
         }
     }
 
+    /* Phones: shorter item cards - small picture, key numbers, one row of actions */
+    @media (max-width: 576px) {
+        .inventory-item { margin-bottom: .75rem !important; }
+        .inventory-item .card-img-top, .inventory-item .card-img-top + div { height: 96px !important; }
+        .inventory-item .card-img-top i.fa-3x { font-size: 2rem; }
+        .inventory-item .btn-group-vertical { flex-direction: row; gap: 4px; }
+        .inventory-item .btn-group-vertical .btn { min-height: 36px; min-width: 36px; border-radius: 8px !important; }
+        .inventory-item .card-body { padding: .75rem !important; }
+        .inventory-item .card-title { margin-bottom: .25rem; }
+        .inventory-item .row.text-muted.small { margin-bottom: .35rem !important; }
+        .inventory-item .row.text-muted.small > .col-12 { margin-bottom: 0 !important; }
+        .inventory-item .bg-light.rounded { padding: .5rem .6rem !important; margin-bottom: .5rem !important; }
+        .inventory-item .d-flex.justify-content-between { flex-direction: row !important; align-items: center !important; gap: .5rem; flex-wrap: nowrap; }
+        .inventory-item .d-flex.justify-content-between.mt-1 { margin-top: .15rem !important; }
+        .inventory-item .card-body > .mb-2:has(> small) { display: none; }   /* "used by" line: shown in item details */
+        .inventory-item .card-body > .mb-3 { margin-bottom: .6rem !important; }
+        .inventory-item .card-body > .mb-3 .d-flex { display: none !important; }
+        .inventory-item .d-grid { grid-template-columns: repeat(3, 1fr); gap: .4rem !important; }
+        .inventory-item .d-grid .alert { grid-column: 1 / -1; margin: 0 !important; }
+        .inventory-item .d-grid .btn-modern {
+            flex-direction: column; gap: 2px; padding: .45rem .25rem !important; font-size: .7rem !important;
+            min-height: 52px; width: 100%; line-height: 1.15; justify-content: center;
+        }
+        .inventory-item .d-grid .btn-modern i { font-size: .95rem; }
+    }
+
     @media (max-width: 576px) {
         /* Full width on mobile phones */
         .col-sm-6 {
@@ -160,7 +186,7 @@
     <!-- Search and Filter Section -->
     <div class="row mb-4">
         <div class="col-12">
-            <div class="modern-card">
+            <div class="modern-card" data-mobile-collapse="Search &amp; filters">
                 <div class="card-body">
                     <div class="row align-items-center g-3">
                         <div class="col-md-3">

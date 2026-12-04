@@ -1,21 +1,31 @@
-{% extends "user/home.html" %}
-{% load static %}
+{% extends "index.html" %}
 
-{% block title %}
-  Reject Complains
-{% endblock title %}
+{% block title %}<title>Rejected #{{ issue.ticket_num }} | EMS</title>{% endblock title %}
+{% block page-title %}Rejected - #{{ issue.ticket_num }}{% endblock page-title %}
 
 {% block main-body %}
-    <div class="container">
-        <ul>
-            <li>{{ issue.ticket_num }}</li>
-            <li>{{ issue.user.department }}</li>
-            <li>{{ issue.description }}</li>
-            <li>{{ issue.issue_remarks.comment }}</li>
-            <li>{{ issue.status }}</li>
-            <li><a href="{% url 'maintenance:complain_edit' pk=issue.pk %}"><button class="btn btn-primary">Edit</button></a></li>
-            <li><a href="{% url 'maintenance:complain_delete' pk=issue.pk %}"><button class="btn btn-danger">Delete</button></a></li>
-        </ul>
-
+<div class="ems-page">
+    <a href="{% url 'maintenance:complain_list' %}" class="ems-back"><i class="fas fa-arrow-left"></i> Tickets</a>
+    <div class="ems-page-head">
+        <div>
+            <h1>#{{ issue.ticket_num }} <span class="ems-chip" style="background:#fee2e2;color:#991b1b;">{{ issue.get_status_display }}</span></h1>
+            <p>{{ issue.equipment.name }} · {{ issue.machine_id.name }}{% if issue.user.department %} · {{ issue.user.department }}{% endif %}</p>
+        </div>
     </div>
+    <div class="ems-card">
+        <h2><i class="fas fa-comment-alt text-primary"></i> Problem reported</h2>
+        <p class="mb-0">{{ issue.description_user }}</p>
+    </div>
+    {% if issue.issue_remarks.comment %}
+    <div class="ems-card" style="border-left: 4px solid #ef4444;">
+        <h2><i class="fas fa-gavel text-danger"></i> Management remarks</h2>
+        <p class="mb-0">{{ issue.issue_remarks.comment }}</p>
+    </div>
+    {% endif %}
+    <div class="ems-actions">
+        <a href="{% url 'maintenance:complain_delete' pk=issue.pk %}" class="btn btn-outline-danger"
+           onclick="return confirm('Delete complaint #{{ issue.ticket_num|escapejs }}? This cannot be undone.');"><i class="fas fa-trash"></i> Delete</a>
+        <a href="{% url 'maintenance:complain_edit' pk=issue.pk %}" class="btn btn-primary"><i class="fas fa-pen"></i> Edit</a>
+    </div>
+</div>
 {% endblock main-body %}

@@ -460,6 +460,38 @@
             margin-bottom: 1rem !important;
         }
     }
+    /* ========== TABLET: statistics two per row at a sensible size ========== */
+    @media (min-width: 577px) and (max-width: 991px) {
+        .stats-card { padding: 1.25rem !important; margin-bottom: 0 !important; height: 100%; }
+        .stats-icon { font-size: 1.8rem !important; }
+        .stats-number { font-size: 2rem !important; }
+        .stats-label { font-size: .85rem !important; }
+    }
+    /* ========== PHONE: compact dashboard (2 stats per row, 3 quick actions in a row) ========== */
+    @media (max-width: 576px) {
+        .welcome-banner { padding: 1.1rem 1.2rem !important; border-radius: 16px !important; margin-bottom: 1rem !important; }
+        .welcome-banner h2 { font-size: 1.15rem !important; margin-bottom: .25rem !important; }
+        .welcome-banner p { font-size: .82rem !important; margin: 0 !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .row > .col-6, .row > .col-4 { padding-left: .3rem; padding-right: .3rem; }
+        .row:has(> .col-6), .row:has(> .col-4) { margin-left: -.3rem; margin-right: -.3rem; }
+        .stats-card { padding: .9rem !important; border-radius: 16px !important; margin-bottom: 0 !important; height: 100%; }
+        .stats-card::before { display: none; }
+        .stats-icon { font-size: 1.3rem !important; margin-bottom: .35rem !important; }
+        .stats-number { font-size: 1.6rem !important; line-height: 1.1; }
+        .stats-label { font-size: .7rem !important; letter-spacing: .02em; }
+        .section-title { font-size: 1.05rem !important; margin-bottom: .6rem !important; }
+        /* Quick actions: icon tiles, the whole tile is the link */
+        .action-card { position: relative; border-radius: 14px !important; }
+        .action-card .card-body { padding: .9rem .35rem !important; }
+        .action-card .card-icon { font-size: 1.7rem !important; margin-bottom: .4rem !important; }
+        .action-card .card-title { font-size: .78rem !important; margin: 0 !important; line-height: 1.2; }
+        .action-card .card-text { display: none; }
+        .action-card .btn-modern { position: absolute; inset: 0; opacity: 0; font-size: 0 !important; padding: 0 !important; }
+        /* Tools cards: compact two-up tiles */
+        .modern-card .card-body.text-center { padding: .9rem .6rem !important; }
+        .modern-card .card-body.text-center .card-text { display: none; }
+        .modern-card .card-body.text-center .btn-modern { font-size: .78rem !important; padding: .45rem .6rem !important; }
+    }
 </style>
 
 <div class="container-fluid">
@@ -524,7 +556,7 @@
 
     <!-- Statistics Cards -->
     <div class="row mb-4">
-        <div class="col-lg-3 col-md-6 mb-3">
+        <div class="col-6 col-lg-3 mb-3">
             <div class="stats-card blue">
                 <div class="stats-icon">
                     <i class="fas fa-tools"></i>
@@ -534,7 +566,7 @@
             </div>
         </div>
         
-        <div class="col-lg-3 col-md-6 mb-3">
+        <div class="col-6 col-lg-3 mb-3">
             <div class="stats-card orange">
                 <div class="stats-icon">
                     <i class="fas fa-clock"></i>
@@ -544,7 +576,7 @@
             </div>
         </div>
         
-        <div class="col-lg-3 col-md-6 mb-3">
+        <div class="col-6 col-lg-3 mb-3">
             <div class="stats-card green">
                 <div class="stats-icon">
                     <i class="fas fa-check-circle"></i>
@@ -554,7 +586,7 @@
             </div>
         </div>
         
-        <div class="col-lg-3 col-md-6 mb-3">
+        <div class="col-6 col-lg-3 mb-3">
             <div class="stats-card red">
                 <div class="stats-icon">
                     <i class="fas fa-exclamation-triangle"></i>
@@ -570,7 +602,7 @@
         <div class="col-12">
             <h3 class="section-title">Quick Actions</h3>
         </div>
-        <div class="col-lg-4 col-md-6 mb-3">
+        <div class="col-4 col-md-4 mb-3">
             <div class="action-card modern-card h-100">
                 <div class="card-body text-center">
                     <div class="card-icon">
@@ -586,7 +618,7 @@
             </div>
         </div>
 
-        <div class="col-lg-4 col-md-6 mb-3">
+        <div class="col-4 col-md-4 mb-3">
             <div class="action-card modern-card h-100">
                 <div class="card-body text-center">
                     <div class="card-icon">
@@ -602,7 +634,7 @@
             </div>
         </div>
 
-        <div class="col-lg-4 col-md-6 mb-3">
+        <div class="col-4 col-md-4 mb-3">
             <div class="action-card modern-card h-100">
                 <div class="card-body text-center">
                     <div class="card-icon">
@@ -669,7 +701,7 @@
             <h3 class="section-title">Engineering Tools</h3>
         </div>
         
-        <div class="col-lg-3 col-md-6 mb-3">
+        <div class="col-6 col-lg-3 mb-3">
             <div class="modern-card h-100">
                 <div class="card-body text-center">
                     <div class="mb-3">
@@ -695,7 +727,7 @@
         </div>
         
         {% if perms.core.add_machines %}
-        <div class="col-lg-3 col-md-6 mb-3">
+        <div class="col-6 col-lg-3 mb-3">
             <div class="modern-card h-100">
                 <div class="card-body text-center">
                     <div class="mb-3">
@@ -713,7 +745,7 @@
         {% endif %}
         
         {% if perms.core.view_unit %}
-        <div class="col-lg-3 col-md-6 mb-3">
+        <div class="col-6 col-lg-3 mb-3">
             <div class="modern-card h-100">
                 <div class="card-body text-center">
                     <div class="mb-3">
@@ -731,7 +763,7 @@
         {% endif %}
         
         {% if perms.core.view_employee %}
-        <div class="col-lg-3 col-md-6 mb-3">
+        <div class="col-6 col-lg-3 mb-3">
             <div class="modern-card h-100">
                 <div class="card-body text-center">
                     <div class="mb-3">
@@ -748,7 +780,7 @@
         </div>
         {% endif %}
 
-        <div class="col-lg-3 col-md-6 mb-3">
+        <div class="col-6 col-lg-3 mb-3">
             <div class="modern-card h-100">
                 <div class="card-body text-center">
                     <div class="mb-3">
