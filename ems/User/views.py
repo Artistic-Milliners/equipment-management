@@ -878,18 +878,28 @@ def home(request):
     now = timezone.now()
     month_start = timezone.localtime(now).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
-    # Scope everything to the issues this user is allowed to see:
-    # view_all_issues (Engineers, admin, superusers) -> every issue
-    # everyone else -> issues on machines of their department, plus any they raised themselves
-    can_view_all = request.user.has_perm('core.view_all_issues')
+    # Scope everything to the same tickets the Ticket List shows this user, so the numbers match:
+    # - approvers, and engineers with no department -> every ticket (plant-wide view)
+    # - engineers with a department -> their department's tickets, untagged ones when the department
+    #   is in the open pool, tickets they worked on, and tickets escalated to them
+    # - everyone else -> issues on machines of their department, plus any they raised themselves
+    from core.notifications import is_engineer, is_approver
     employee = Employee.objects.filter(user=request.user).select_related('department').first()
+    engineer, approver = is_engineer(request.user), is_approver(request.user)
+    can_view_all = approver or (engineer and not (employee and employee.department_id))
     if can_view_all:
         issues = MachineIssue.objects.all()
+    elif engineer:
+        scope = (MachineIssue.department_scope(employee.department)
+                 | Q(work_sessions__engineer=employee)
+                 | Q(escalations__escalated_to=request.user))
+        # pk__in keeps one row per ticket (the joins above would otherwise double-count)
+        issues = MachineIssue.objects.filter(pk__in=MachineIssue.objects.filter(scope).values('pk'))
     else:
-        scope = Q(user__user=request.user)
+        scope = Q(user__user=request.user) | Q(escalations__escalated_to=request.user)
         if employee and employee.department:
             scope |= Q(machine_id__Department=employee.department)
-        issues = MachineIssue.objects.filter(scope)
+        issues = MachineIssue.objects.filter(pk__in=MachineIssue.objects.filter(scope).values('pk'))
 
     S = MachineIssue
     # A machine counts as "down" while its complaint says it is not running and the fix is not done yet.
