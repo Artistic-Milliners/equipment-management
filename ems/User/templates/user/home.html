@@ -4,952 +4,333 @@
 {% block page-title %}Dashboard{% endblock page-title %}
 
 {% block main-body %}
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-    /* Enhanced Dashboard Styles */
-    .stats-card {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        border-radius: 16px;
-        padding: 1.5rem;
-        margin-bottom: 1.5rem;
-        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-        transition: all 0.3s ease;
-        border: none;
+    /* Home: an andon board for the plant floor.
+       Tokens - graphite board, safety yellow (hazard edge only), signal red = stopped, run green = running. */
+    .hm {
+        --hm-board: #1C2533;
+        --hm-board-line: #2E3A4D;
+        --hm-board-ink: #E9EDF2;
+        --hm-board-muted: #9AA6B6;
+        --hm-yellow: #F2B705;
+        --hm-red: #C8361F;
+        --hm-red-soft: #FBEAE6;
+        --hm-green: #23845A;
+        --hm-ink: #18202C;
+        --hm-steel: #5B6878;
+        --hm-line: #DDE2E8;
+        --hm-paper: #FFFFFF;
+        --hm-display: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
+        max-width: 1280px;
+        margin: 0 auto;
+        color: var(--hm-ink);
     }
-    
-    .stats-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+    .hm a { color: inherit; }
+    .hm a:focus-visible, .hm button:focus-visible { outline: 3px solid var(--hm-yellow); outline-offset: 2px; border-radius: 6px; }
+
+    /* ---------- greeting ---------- */
+    .hm-top { display: flex; flex-direction: column; gap: .9rem; margin-bottom: 1.1rem; }
+    .hm-hello { font-family: var(--hm-display); font-weight: 600; font-size: 1.6rem; line-height: 1.1; margin: 0; letter-spacing: .005em; }
+    .hm-sub { color: var(--hm-steel); font-size: .92rem; margin: .25rem 0 0; }
+    .hm-report {
+        display: flex; align-items: center; justify-content: center; gap: .55rem;
+        min-height: 52px; padding: 0 1.4rem; border-radius: 10px;
+        background: var(--hm-yellow); color: var(--hm-board) !important; text-decoration: none;
+        font-family: var(--hm-display); font-weight: 700; font-size: 1.15rem; letter-spacing: .01em;
+        box-shadow: inset 0 -3px 0 rgba(0,0,0,.14);
     }
-    
-    .stats-card.blue {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    .hm-report:hover { background: #FFC81F; }
+    .hm-report:active { box-shadow: none; transform: translateY(1px); }
+
+    /* ---------- andon board (the one loud element) ---------- */
+    .hm-andon {
+        background: var(--hm-board); color: var(--hm-board-ink);
+        border-radius: 8px; overflow: hidden; margin-bottom: 1.5rem;
     }
-    
-    .stats-card.green {
-        background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+    .hm-andon-edge { height: 10px; background: repeating-linear-gradient(135deg, var(--hm-yellow) 0 14px, var(--hm-board) 14px 28px); }
+    .hm-andon.is-clear .hm-andon-edge { height: 4px; background: var(--hm-green); }
+    .hm-andon-body { display: grid; gap: 1.25rem; padding: 1.25rem 1.1rem 1.1rem; }
+
+    .hm-signal { display: flex; align-items: flex-start; gap: .9rem; }
+    .hm-lamp {
+        flex: 0 0 18px; height: 18px; margin-top: .55rem; border-radius: 50%;
+        background: var(--hm-red); box-shadow: 0 0 0 4px rgba(200,54,31,.25), 0 0 18px rgba(200,54,31,.65);
     }
-    
-    .stats-card.orange {
-        background: linear-gradient(135deg, #ee0979 0%, #ff6a00 100%);
+    .hm-andon.is-clear .hm-lamp { background: #34B37A; box-shadow: 0 0 0 4px rgba(52,179,122,.2), 0 0 16px rgba(52,179,122,.45); }
+    @media (prefers-reduced-motion: no-preference) {
+        .hm-andon:not(.is-clear) .hm-lamp { animation: hmLamp 1.8s ease-in-out infinite; }
+        @keyframes hmLamp { 50% { box-shadow: 0 0 0 9px rgba(200,54,31,0), 0 0 26px rgba(200,54,31,.9); } }
     }
-    
-    .stats-card.red {
-        background: linear-gradient(135deg, #f857a6 0%, #ff5858 100%);
+    .hm-headline { font-family: var(--hm-display); font-weight: 700; font-size: 2.2rem; line-height: 1; margin: 0; }
+    .hm-headline-note { color: var(--hm-board-muted); font-size: .92rem; margin: .45rem 0 0; max-width: 46ch; }
+
+    .hm-down { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--hm-board-line); }
+    .hm-down li { border-bottom: 1px solid var(--hm-board-line); }
+    .hm-down a {
+        display: grid; grid-template-columns: 1fr auto; gap: .1rem .9rem; align-items: baseline;
+        padding: .75rem .1rem; text-decoration: none; color: var(--hm-board-ink) !important; min-height: 48px;
     }
-    
-    .stats-icon {
-        font-size: 2.5rem;
-        opacity: 0.8;
-        margin-bottom: 1rem;
+    .hm-down a:hover .hm-down-name { color: var(--hm-yellow); }
+    .hm-down-name { font-family: var(--hm-display); font-weight: 600; font-size: 1.25rem; line-height: 1.15; }
+    .hm-down-for { font-family: var(--hm-display); font-weight: 600; font-size: 1.05rem; color: #FF8B73; white-space: nowrap; }
+    .hm-down-what { grid-column: 1 / -1; color: var(--hm-board-muted); font-size: .86rem;
+                    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hm-down-more { display: inline-block; margin-top: .7rem; color: var(--hm-board-muted) !important; font-size: .88rem; }
+    .hm-down-more:hover { color: var(--hm-yellow) !important; }
+
+    /* Open tickets, in the order a ticket moves through the workflow */
+    .hm-flow { border-top: 1px solid var(--hm-board-line); padding: .9rem 1.1rem 1.1rem; }
+    .hm-flow-title { font-size: .88rem; color: var(--hm-board-muted); margin: 0 0 .6rem; }
+    .hm-flow-title strong { color: var(--hm-board-ink); font-weight: 600; }
+    .hm-flow ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .1rem 1rem; }
+    .hm-flow li { display: flex; align-items: baseline; gap: .55rem; padding: .3rem 0; }
+    .hm-flow-n { font-family: var(--hm-display); font-weight: 700; font-size: 1.35rem; min-width: 1.6ch; text-align: right; }
+    .hm-flow-n.is-zero { color: var(--hm-board-muted); font-weight: 500; }
+    .hm-flow-l { font-size: .84rem; color: var(--hm-board-muted); line-height: 1.25; }
+
+    /* ---------- lower sections ---------- */
+    .hm-cols { display: grid; gap: 1.5rem; }
+    .hm-section-title { font-family: var(--hm-display); font-weight: 600; font-size: 1.3rem; margin: 0 0 .6rem; }
+    .hm-panel { background: var(--hm-paper); border: 1px solid var(--hm-line); border-radius: 8px; }
+
+    /* Waiting on you: a work queue, not a card grid */
+    .hm-queue { list-style: none; margin: 0; padding: 0; }
+    .hm-queue li + li { border-top: 1px solid var(--hm-line); }
+    .hm-queue a { display: flex; align-items: center; gap: .9rem; padding: .8rem 1rem; text-decoration: none; min-height: 56px; }
+    .hm-queue a:hover { background: #F7F8FA; }
+    .hm-q-n { font-family: var(--hm-display); font-weight: 700; font-size: 1.7rem; min-width: 2.2ch; text-align: right; line-height: 1; color: var(--hm-steel); }
+    .hm-q-label { flex: 1; font-size: .95rem; line-height: 1.3; }
+    .hm-q-go { color: #A3ADBA; font-size: .85rem; }
+    .hm-queue .is-hot .hm-q-n { color: var(--hm-ink); }
+    .hm-queue .is-hot .hm-q-label { font-weight: 600; }
+    .hm-queue .is-hot { box-shadow: inset 4px 0 0 var(--hm-yellow); }
+    .hm-queue .is-subset a { padding-left: 1.6rem; }
+    .hm-queue .is-subset .hm-q-n { font-size: 1.3rem; }
+    .hm-queue .is-subset .hm-q-label { font-size: .86rem; font-weight: 400; color: var(--hm-steel); }
+    .hm-clear { display: flex; align-items: center; gap: .6rem; padding: .9rem 1rem; color: var(--hm-green); font-weight: 500; border-bottom: 1px solid var(--hm-line); }
+    .hm-clear[hidden] { display: none; }
+
+    /* This month */
+    .hm-month { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 1.5rem; }
+    .hm-month > div { padding: .9rem 1rem; }
+    .hm-month > div + div { border-left: 1px solid var(--hm-line); }
+    .hm-m-n { font-family: var(--hm-display); font-weight: 700; font-size: 1.9rem; line-height: 1; }
+    .hm-m-n small { font-size: 1rem; font-weight: 600; color: var(--hm-steel); margin-left: .15rem; }
+    .hm-m-l { color: var(--hm-steel); font-size: .82rem; margin-top: .3rem; line-height: 1.3; }
+
+    /* Latest tickets */
+    .hm-head-row { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+    .hm-head-row a { font-size: .88rem; color: var(--hm-steel); }
+    .hm-tickets { list-style: none; margin: 0; padding: 0; }
+    .hm-tickets li + li { border-top: 1px solid var(--hm-line); }
+    .hm-tickets a { display: block; padding: .8rem 1rem; text-decoration: none; }
+    .hm-tickets a:hover { background: #F7F8FA; }
+    .hm-t-top { display: flex; align-items: baseline; gap: .6rem; }
+    .hm-t-machine { font-weight: 600; }
+    .hm-t-num { color: var(--hm-steel); font-size: .82rem; font-variant-numeric: tabular-nums; }
+    .hm-t-when { margin-left: auto; color: var(--hm-steel); font-size: .8rem; white-space: nowrap; }
+    .hm-t-desc { color: #3A4556; font-size: .88rem; margin: .2rem 0 .35rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .hm-t-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .8rem; font-size: .8rem; color: var(--hm-steel); }
+    .hm-t-down { color: var(--hm-red); font-weight: 600; display: inline-flex; align-items: center; gap: .3rem; }
+    .hm-t-down::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--hm-red); }
+    .hm-t-new { background: var(--hm-yellow); color: var(--hm-board); font-weight: 700; font-size: .72rem; padding: .05rem .45rem; border-radius: 4px; }
+    .hm-empty { padding: 1.4rem 1rem; color: var(--hm-steel); }
+    .hm-empty a { color: var(--hm-ink); font-weight: 600; }
+
+    /* Tools: plain links, with the one number that matters */
+    .hm-tools { margin-top: 1.75rem; }
+    .hm-tools ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: .5rem; }
+    .hm-tools a {
+        display: flex; align-items: center; gap: .65rem; min-height: 52px; padding: .55rem .85rem;
+        background: var(--hm-paper); border: 1px solid var(--hm-line); border-radius: 8px; text-decoration: none; font-size: .92rem;
     }
-    
-    .stats-number {
-        font-size: 2.5rem;
-        font-weight: 700;
-        margin-bottom: 0.5rem;
-        line-height: 1;
+    .hm-tools a:hover { border-color: #AAB4C1; }
+    .hm-tools i { color: var(--hm-steel); width: 1.1em; text-align: center; }
+    .hm-tools .hm-tool-note { margin-left: auto; font-size: .78rem; color: var(--hm-red); font-weight: 600; white-space: nowrap; }
+
+    /* ---------- larger screens ---------- */
+    @media (min-width: 640px) {
+        .hm-top { flex-direction: row; align-items: flex-end; justify-content: space-between; }
+        .hm-hello { font-size: 2rem; }
+        .hm-headline { font-size: 2.8rem; }
+        .hm-andon-body { padding: 1.5rem 1.5rem 1.25rem; }
+        .hm-flow { padding: 1rem 1.5rem 1.25rem; }
+        .hm-flow ol { grid-template-columns: repeat(5, auto); justify-content: start; gap: .2rem 2rem; }
+        .hm-tools ul { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
     }
-    
-    .stats-label {
-        font-size: 0.9rem;
-        opacity: 0.9;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-    }
-    
-    .action-card {
-        transition: all 0.3s ease;
-        border: 2px solid transparent;
-        background: white;
-        border-radius: 12px;
-        overflow: hidden;
-    }
-    
-    .action-card:hover {
-        transform: translateY(-5px);
-        border-color: var(--primary-color);
-        box-shadow: 0 15px 35px rgba(37, 99, 235, 0.1);
-    }
-    
-    .action-card .card-icon {
-        font-size: 3rem;
-        margin-bottom: 1rem;
-        background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-    }
-    
-    .welcome-banner {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        border-radius: 16px;
-        padding: 2rem;
-        margin-bottom: 2rem;
-        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
-    }
-    
-    .welcome-banner h2 {
-        color: white;
-        font-weight: 600;
-        margin-bottom: 0.5rem;
-    }
-    
-    .welcome-banner p {
-        color: rgba(255, 255, 255, 0.9);
-        margin-bottom: 0;
-    }
-    
-    .section-title {
-        font-size: 1.5rem;
-        font-weight: 600;
-        margin-bottom: 1.5rem;
-        color: var(--dark-color);
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-    }
-    
-    .section-title::before {
-        content: '';
-        width: 4px;
-        height: 30px;
-        background: linear-gradient(to bottom, var(--primary-color), var(--primary-dark));
-        border-radius: 4px;
-    }
-    
-    .activity-item {
-        padding: 1rem;
-        border-left: 3px solid var(--primary-color);
-        margin-bottom: 1rem;
-        background: var(--light-color);
-        border-radius: 8px;
-        transition: all 0.2s ease;
-    }
-    
-    .activity-item:hover {
-        background: white;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-        transform: translateX(5px);
-    }
-    
-    .activity-time {
-        font-size: 0.8rem;
-        color: var(--secondary-color);
-    }
-    
-    .equipment-card {
-        background: white;
-        border-radius: 12px;
-        padding: 1.5rem;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-        transition: all 0.3s ease;
-        border: 1px solid var(--border-color);
-    }
-    
-    .equipment-card:hover {
-        box-shadow: 0 8px 20px rgba(0,0,0,0.1);
-        transform: translateY(-3px);
-    }
-    
-    .badge-status {
-        padding: 0.4rem 0.8rem;
-        border-radius: 20px;
-        font-size: 0.75rem;
-        font-weight: 600;
-        text-transform: uppercase;
-    }
-    
-    .badge-operational {
-        background: #d1fae5;
-        color: #065f46;
-    }
-    
-    .badge-pending {
-        background: #fef3c7;
-        color: #92400e;
-    }
-    
-    .badge-critical {
-        background: #fee2e2;
-        color: #991b1b;
-    }
-
-    /* ========== MODERN FUTURISTIC MOBILE ENHANCEMENTS ========== */
-    @media (max-width: 768px) {
-        /* Modern Stats Cards with Enhanced Effects */
-        .stats-card {
-            border-radius: 24px !important;
-            padding: 2rem !important;
-            margin-bottom: 1.25rem !important;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12) !important;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .stats-card::before {
-            content: '';
-            position: absolute;
-            top: -50%;
-            right: -50%;
-            width: 100%;
-            height: 100%;
-            background: radial-gradient(circle, rgba(255,255,255,0.2) 0%, transparent 70%);
-            animation: floatStats 8s ease-in-out infinite;
-        }
-
-        @keyframes floatStats {
-            0%, 100% { transform: translate(0, 0) rotate(0deg); }
-            50% { transform: translate(-20px, 20px) rotate(180deg); }
-        }
-
-        .stats-card:active {
-            transform: scale(0.97);
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15) !important;
-        }
-
-        .stats-icon {
-            font-size: 3rem !important;
-            opacity: 0.9 !important;
-            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.2));
-        }
-
-        .stats-number {
-            font-size: 3rem !important;
-            font-weight: 800 !important;
-            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-        }
-
-        .stats-label {
-            font-size: 1rem !important;
-            opacity: 0.95 !important;
-            font-weight: 600;
-        }
-
-        /* Modern Welcome Banner */
-        .welcome-banner {
-            border-radius: 24px !important;
-            padding: 2.5rem 2rem !important;
-            box-shadow: 0 12px 48px rgba(102, 126, 234, 0.4) !important;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .welcome-banner::before {
-            content: '';
-            position: absolute;
-            top: -50%;
-            left: -50%;
-            width: 200%;
-            height: 200%;
-            background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 60%);
-            animation: welcomeShine 6s ease-in-out infinite;
-        }
-
-        @keyframes welcomeShine {
-            0%, 100% { transform: translate(0, 0); }
-            50% { transform: translate(15%, 15%); }
-        }
-
-        .welcome-banner h2 {
-            font-size: 1.75rem !important;
-            font-weight: 700 !important;
-            margin-bottom: 0.75rem !important;
-            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-        }
-
-        .welcome-banner p {
-            font-size: 1rem !important;
-            font-weight: 500;
-            opacity: 1 !important;
-        }
-
-        /* Modern Action/Quick Access Cards */
-        .action-card {
-            background: white !important;
-            border-radius: 20px !important;
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08) !important;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
-            border: none !important;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .action-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 4px;
-            background: linear-gradient(90deg, #2563eb, #8b5cf6, #ec4899);
-            transform: scaleX(0);
-            transform-origin: left;
-            transition: transform 0.3s ease;
-        }
-
-        .action-card:active {
-            transform: scale(0.96) !important;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1) !important;
-        }
-
-        .action-card:active::before {
-            transform: scaleX(1);
-        }
-
-        .action-card .card-icon {
-            font-size: 3.5rem !important;
-            margin-bottom: 1.25rem !important;
-            filter: drop-shadow(0 4px 8px rgba(37, 99, 235, 0.3));
-        }
-
-        .action-card .card-body {
-            padding: 2rem !important;
-        }
-
-        .action-card .card-title {
-            font-size: 1.1rem !important;
-            font-weight: 700 !important;
-            color: #1f2937 !important;
-            margin-bottom: 0.75rem !important;
-        }
-
-        .action-card .card-text {
-            font-size: 0.9rem !important;
-            color: #6b7280 !important;
-            line-height: 1.6 !important;
-        }
-
-        /* Modern Buttons */
-        .btn-modern-primary,
-        .btn-primary,
-        .btn {
-            border-radius: 12px !important;
-            padding: 0.875rem 1.5rem !important;
-            font-weight: 600 !important;
-            font-size: 1rem !important;
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3) !important;
-            border: none !important;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .btn-modern-primary::before,
-        .btn-primary::before,
-        .btn::before {
-            content: '';
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            width: 0;
-            height: 0;
-            border-radius: 50%;
-            background: rgba(255, 255, 255, 0.3);
-            transform: translate(-50%, -50%);
-            transition: width 0.6s, height 0.6s;
-        }
-
-        .btn-modern-primary:active,
-        .btn-primary:active,
-        .btn:active {
-            transform: scale(0.95) !important;
-            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.2) !important;
-        }
-
-        .btn-modern-primary:active::before,
-        .btn-primary:active::before,
-        .btn:active::before {
-            width: 300px;
-            height: 300px;
-        }
-
-        /* Modern Section Titles */
-        .section-title {
-            font-size: 1.5rem !important;
-            font-weight: 700 !important;
-            margin-bottom: 1.5rem !important;
-            background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-
-        .section-title::before {
-            width: 5px !important;
-            height: 36px !important;
-            border-radius: 10px !important;
-        }
-
-        /* Modern Equipment Cards */
-        .equipment-card {
-            border-radius: 20px !important;
-            padding: 1.75rem !important;
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08) !important;
-            border: none !important;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
-        }
-
-        .equipment-card:active {
-            transform: scale(0.97) !important;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1) !important;
-        }
-
-        /* Modern Status Badges */
-        .badge-status {
-            padding: 0.5rem 1rem !important;
-            border-radius: 100px !important;
-            font-size: 0.75rem !important;
-            font-weight: 700 !important;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15) !important;
-        }
-
-        .badge-operational {
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
-            color: white !important;
-        }
-
-        .badge-pending {
-            background: linear-gradient(135deg, #f59e0b 0%, #f97316 100%) !important;
-            color: white !important;
-        }
-
-        .badge-critical {
-            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%) !important;
-            color: white !important;
-        }
-
-        /* Modern Activity Items */
-        .activity-item {
-            border-radius: 16px !important;
-            padding: 1.25rem !important;
-            border-left: 4px solid var(--primary-color) !important;
-            background: white !important;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05) !important;
-            transition: all 0.3s ease !important;
-        }
-
-        .activity-item:active {
-            transform: translateX(8px) scale(0.98) !important;
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.1) !important;
-        }
-
-        /* Smooth Page Transitions */
-        .container-fluid {
-            animation: fadeInUp 0.6s ease-out;
-        }
-
-        @keyframes fadeInUp {
-            from {
-                opacity: 0;
-                transform: translateY(20px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        /* Add spacing for mobile */
-        .row {
-            margin-bottom: 0.5rem !important;
-        }
-
-        .card {
-            margin-bottom: 1rem !important;
-        }
-    }
-    /* ========== TABLET: statistics two per row at a sensible size ========== */
-    @media (min-width: 577px) and (max-width: 991px) {
-        .stats-card { padding: 1.25rem !important; margin-bottom: 0 !important; height: 100%; }
-        .stats-icon { font-size: 1.8rem !important; }
-        .stats-number { font-size: 2rem !important; }
-        .stats-label { font-size: .85rem !important; }
-    }
-    /* ========== PHONE: compact dashboard (2 stats per row, 3 quick actions in a row) ========== */
-    @media (max-width: 576px) {
-        .welcome-banner { padding: 1.1rem 1.2rem !important; border-radius: 16px !important; margin-bottom: 1rem !important; }
-        .welcome-banner h2 { font-size: 1.15rem !important; margin-bottom: .25rem !important; }
-        .welcome-banner p { font-size: .82rem !important; margin: 0 !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-        .row > .col-6, .row > .col-4 { padding-left: .3rem; padding-right: .3rem; }
-        .row:has(> .col-6), .row:has(> .col-4) { margin-left: -.3rem; margin-right: -.3rem; }
-        .stats-card { padding: .9rem !important; border-radius: 16px !important; margin-bottom: 0 !important; height: 100%; }
-        .stats-card::before { display: none; }
-        .stats-icon { font-size: 1.3rem !important; margin-bottom: .35rem !important; }
-        .stats-number { font-size: 1.6rem !important; line-height: 1.1; }
-        .stats-label { font-size: .7rem !important; letter-spacing: .02em; }
-        .section-title { font-size: 1.05rem !important; margin-bottom: .6rem !important; }
-        /* Quick actions: icon tiles, the whole tile is the link */
-        .action-card { position: relative; border-radius: 14px !important; }
-        .action-card .card-body { padding: .9rem .35rem !important; }
-        .action-card .card-icon { font-size: 1.7rem !important; margin-bottom: .4rem !important; }
-        .action-card .card-title { font-size: .78rem !important; margin: 0 !important; line-height: 1.2; }
-        .action-card .card-text { display: none; }
-        .action-card .btn-modern { position: absolute; inset: 0; opacity: 0; font-size: 0 !important; padding: 0 !important; }
-        /* Tools cards: compact two-up tiles */
-        .modern-card .card-body.text-center { padding: .9rem .6rem !important; }
-        .modern-card .card-body.text-center .card-text { display: none; }
-        .modern-card .card-body.text-center .btn-modern { font-size: .78rem !important; padding: .45rem .6rem !important; }
+    @media (min-width: 992px) {
+        .hm-andon-body { grid-template-columns: minmax(240px, 5fr) 7fr; gap: 2.5rem; padding: 1.75rem 1.75rem 1.4rem; }
+        .hm-headline { font-size: 3.4rem; }
+        .hm-down { border-top: 0; }
+        .hm-down li:first-child { border-top: 1px solid var(--hm-board-line); }
+        .hm-flow { padding: 1rem 1.75rem 1.4rem; }
+        .hm-cols { grid-template-columns: 5fr 7fr; gap: 2rem; align-items: start; }
     }
 </style>
 
-<div class="container-fluid">
-    <!-- Welcome Banner -->
-    <div class="welcome-banner">
-        <h2>👋 Welcome back, {{ user.username }}!</h2>
-        <p>Here's what's happening with your equipment today. Stay on top of maintenance and keep everything running smoothly.</p>
+<div class="hm">
+
+    <!-- Greeting and the main action for everyone on the floor -->
+    <div class="hm-top">
+        <div>
+            <h2 class="hm-hello">{{ greeting }}, {{ display_name }}</h2>
+            <p class="hm-sub">{{ today|date:"l j F" }}{% if department %}, {{ department.name }}{% endif %}</p>
+        </div>
+        <a class="hm-report" href="{% url 'User:create_complain' %}">
+            <i class="fas fa-plus" aria-hidden="true"></i> Report a fault
+        </a>
     </div>
 
-    <!-- Needs your action (counts refresh live from the notification poll) -->
-    {% if action_cards %}
-    <style>
-        .action-section-title { display: flex; align-items: center; gap: .5rem; font-size: 1.1rem; font-weight: 600; margin-bottom: .75rem; }
-        .action-card-link { text-decoration: none; color: inherit; display: block; height: 100%; }
-        .action-tile {
-            position: relative; height: 100%; display: flex; align-items: center; gap: .9rem;
-            padding: 1rem 1.1rem; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px;
-            transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
-        }
-        .action-card-link:hover .action-tile { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(15,23,42,.08); }
-        .action-tile-icon {
-            flex: 0 0 46px; height: 46px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
-            font-size: 1.2rem; background: #f1f5f9; color: #64748b;
-        }
-        .action-tile-count { font-size: 1.7rem; font-weight: 700; line-height: 1; color: #0f172a; }
-        .action-tile-label { font-size: .85rem; color: #64748b; margin-top: .2rem; }
-        .action-tile-dot { display: none; position: absolute; top: 12px; right: 12px; width: 10px; height: 10px; border-radius: 50%; background: #ef4444; }
-        .action-tile.is-hot { border-width: 2px; }
-        .action-tile.is-hot .action-tile-dot { display: block; animation: actionPulse 1.6s ease-in-out infinite; }
-        @keyframes actionPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,.55) } 50% { box-shadow: 0 0 0 7px rgba(239,68,68,0) } }
-        .action-tile.is-hot.c-orange { border-color: #f59e0b; } .action-tile.c-orange .action-tile-icon { background: #fff7ed; color: #ea580c; }
-        .action-tile.is-hot.c-red { border-color: #ef4444; }    .action-tile.c-red .action-tile-icon { background: #fef2f2; color: #dc2626; }
-        .action-tile.is-hot.c-blue { border-color: #3b82f6; }   .action-tile.c-blue .action-tile-icon { background: #eff6ff; color: #2563eb; }
-        .action-tile.is-hot.c-purple { border-color: #8b5cf6; } .action-tile.c-purple .action-tile-icon { background: #f5f3ff; color: #7c3aed; }
-        .action-tile.is-hot.c-green { border-color: #10b981; }  .action-tile.c-green .action-tile-icon { background: #ecfdf5; color: #059669; }
-        .action-all-clear { color: #059669; font-size: .9rem; margin-bottom: .5rem; }
-        .action-all-clear[hidden] { display: none; }
-    </style>
-    <div class="mb-4">
-        <div class="action-section-title"><i class="fas fa-bell text-danger"></i> Needs your action</div>
-        <div class="action-all-clear" id="actionAllClear"{% if notif_action_total %} hidden{% endif %}>
-            <i class="fas fa-check-circle"></i> All caught up - nothing is waiting for you right now.
-        </div>
-        <div class="row g-3">
-            {% for card in action_cards %}
-            <div class="col-xl-3 col-lg-4 col-sm-6">
-                <a class="action-card-link" href="{% url 'maintenance:complain_list' %}">
-                    <div class="action-tile c-{{ card.colour }}{% if card.count %} is-hot{% endif %}" data-action-key="{{ card.key }}">
-                        <span class="action-tile-dot"></span>
-                        <div class="action-tile-icon"><i class="fas {{ card.icon }}"></i></div>
-                        <div>
-                            <div class="action-tile-count" data-action-count>{{ card.count }}</div>
-                            <div class="action-tile-label">{{ card.label }}</div>
-                        </div>
-                    </div>
-                </a>
-            </div>
-            {% endfor %}
-        </div>
-    </div>
-    {% endif %}
-
-    <!-- Statistics Cards -->
-    <div class="row mb-4">
-        <div class="col-6 col-lg-3 mb-3">
-            <div class="stats-card blue">
-                <div class="stats-icon">
-                    <i class="fas fa-tools"></i>
-                </div>
-                <div class="stats-number">{{ total_issues|default:0 }}</div>
-                <div class="stats-label">{% if can_view_all_issues %}Total Issues{% else %}Department Issues{% endif %}</div>
-            </div>
-        </div>
-        
-        <div class="col-6 col-lg-3 mb-3">
-            <div class="stats-card orange">
-                <div class="stats-icon">
-                    <i class="fas fa-clock"></i>
-                </div>
-                <div class="stats-number">{{ pending_issues|default:0 }}</div>
-                <div class="stats-label">{% if can_view_all_issues %}Pending Tickets{% else %}Department Pending{% endif %}</div>
-            </div>
-        </div>
-        
-        <div class="col-6 col-lg-3 mb-3">
-            <div class="stats-card green">
-                <div class="stats-icon">
-                    <i class="fas fa-check-circle"></i>
-                </div>
-                <div class="stats-number">{{ resolved_today|default:0 }}</div>
-                <div class="stats-label">{% if can_view_all_issues %}Resolved Today{% else %}Department Resolved Today{% endif %}</div>
-            </div>
-        </div>
-        
-        <div class="col-6 col-lg-3 mb-3">
-            <div class="stats-card red">
-                <div class="stats-icon">
-                    <i class="fas fa-exclamation-triangle"></i>
-                </div>
-                <div class="stats-number">{{ critical_issues|default:0 }}</div>
-                <div class="stats-label">{% if can_view_all_issues %}Critical Issues{% else %}Department Critical{% endif %}</div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Quick Actions -->
-    <div class="row mb-4">
-        <div class="col-12">
-            <h3 class="section-title">Quick Actions</h3>
-        </div>
-        <div class="col-4 col-md-4 mb-3">
-            <div class="action-card modern-card h-100">
-                <div class="card-body text-center">
-                    <div class="card-icon">
-                        <i class="fas fa-plus-circle"></i>
-                    </div>
-                    <h5 class="card-title">New Complaint</h5>
-                    <p class="card-text text-muted">Report a new equipment issue or maintenance request.</p>
-                    <a href="{% url 'User:create_complain' %}" class="btn-modern btn-primary-modern">
-                        <i class="fas fa-plus"></i>
-                        Create Complaint
-                    </a>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-4 col-md-4 mb-3">
-            <div class="action-card modern-card h-100">
-                <div class="card-body text-center">
-                    <div class="card-icon">
-                        <i class="fas fa-ticket-alt"></i>
-                    </div>
-                    <h5 class="card-title">View Tickets</h5>
-                    <p class="card-text text-muted">Check the status of all maintenance tickets and complaints.</p>
-                    <a href="{% url 'maintenance:complain_list' %}" class="btn-modern btn-warning-modern">
-                        <i class="fas fa-list"></i>
-                        View Tickets
-                    </a>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-4 col-md-4 mb-3">
-            <div class="action-card modern-card h-100">
-                <div class="card-body text-center">
-                    <div class="card-icon">
-                        <i class="fas fa-boxes"></i>
-                    </div>
-                    <h5 class="card-title">Inventory</h5>
-                    <p class="card-text text-muted">Manage spare parts and equipment inventory.</p>
-                    <a href="{% url 'User:spares' %}" class="btn-modern btn-success-modern">
-                        <i class="fas fa-warehouse"></i>
-                        Manage Inventory
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Equipment Overview -->
-    <div class="row mb-4">
-        <div class="col-12">
-            <h3 class="section-title">Equipment Overview</h3>
-        </div>
-        {% for equipment, machines in equipments.items %}
-        {% if machines %}
-        <div class="col-lg-6 col-xl-4 mb-4">
-            <div class="equipment-card h-100">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h5 class="mb-0">
-                        <i class="fas fa-cog me-2 text-primary"></i>
-                        {{ equipment|safe }}
-                    </h5>
-                    <span class="badge-status badge-operational">{{ machines|length }} Units</span>
-                </div>
-                <div class="row">
-                    {% for m in machines|slice:":4" %}
-                    <div class="col-6 mb-2">
-                        <div class="d-flex align-items-center p-2 bg-light rounded">
-                            <i class="fas fa-circle text-primary me-2" style="font-size: 0.4rem;"></i>
-                            <small class="text-truncate">{{ m }}</small>
-                        </div>
-                    </div>
-                    {% endfor %}
-                    {% if machines|length > 4 %}
-                    <div class="col-12 mt-2">
-                        <small class="text-muted"><i class="fas fa-plus-circle me-1"></i>+{{ machines|length|add:"-4" }} more machine{{ machines|length|add:"-4"|pluralize }}</small>
-                    </div>
-                    {% endif %}
-                </div>
-                <div class="mt-3 d-grid">
-                    <button class="btn-modern btn-primary-modern" style="font-size: 0.875rem; padding: 0.5rem 1rem;">
-                        <i class="fas fa-eye"></i>
-                        View All Machines
-                    </button>
-                </div>
-            </div>
-        </div>
-        {% endif %}
-        {% endfor %}
-    </div>
-
-    <!-- Engineering Tools (Inventory Management) -->
-    {% if perms.core.view_spares %}
-    <div class="row mb-4">
-        <div class="col-12">
-            <h3 class="section-title">Engineering Tools</h3>
-        </div>
-        
-        <div class="col-6 col-lg-3 mb-3">
-            <div class="modern-card h-100">
-                <div class="card-body text-center">
-                    <div class="mb-3">
-                        <i class="fas fa-warehouse fa-2x text-warning"></i>
-                    </div>
-                    <h6 class="card-title">Inventory Management</h6>
-                    <p class="card-text small text-muted">Manage spare parts and equipment</p>
-                    <a href="{% url 'User:spares' %}" class="btn-modern btn-warning-modern" style="font-size: 0.875rem; padding: 0.5rem 1rem;">
-                        <i class="fas fa-boxes"></i>
-                        Manage Inventory
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
-    {% endif %}
-
-    <!-- Management Tools (Machines, Units, Users) -->
-    {% if perms.core.add_machines or perms.core.view_unit or perms.core.view_employee %}
-    <div class="row mb-4">
-        <div class="col-12">
-            <h3 class="section-title">Management Tools</h3>
-        </div>
-        
-        {% if perms.core.add_machines %}
-        <div class="col-6 col-lg-3 mb-3">
-            <div class="modern-card h-100">
-                <div class="card-body text-center">
-                    <div class="mb-3">
-                        <i class="fas fa-plus fa-2x text-primary"></i>
-                    </div>
-                    <h6 class="card-title">Machine Management</h6>
-                    <p class="card-text small text-muted">Add and manage machines</p>
-                    <a href="{% url 'User:add_machine' %}" class="btn-modern btn-primary-modern" style="font-size: 0.875rem; padding: 0.5rem 1rem;">
-                        <i class="fas fa-plus"></i>
-                        Add Machine
-                    </a>
-                </div>
-            </div>
-        </div>
-        {% endif %}
-        
-        {% if perms.core.view_unit %}
-        <div class="col-6 col-lg-3 mb-3">
-            <div class="modern-card h-100">
-                <div class="card-body text-center">
-                    <div class="mb-3">
-                        <i class="fas fa-building fa-2x text-info"></i>
-                    </div>
-                    <h6 class="card-title">Unit Management</h6>
-                    <p class="card-text small text-muted">Manage organizational units</p>
-                    <a href="{% url 'User:list_unit' %}" class="btn-modern btn-info-modern" style="font-size: 0.875rem; padding: 0.5rem 1rem;">
-                        <i class="fas fa-list"></i>
-                        Manage Units
-                    </a>
-                </div>
-            </div>
-        </div>
-        {% endif %}
-        
-        {% if perms.core.view_employee %}
-        <div class="col-6 col-lg-3 mb-3">
-            <div class="modern-card h-100">
-                <div class="card-body text-center">
-                    <div class="mb-3">
-                        <i class="fas fa-users fa-2x text-success"></i>
-                    </div>
-                    <h6 class="card-title">User Management</h6>
-                    <p class="card-text small text-muted">Manage system users</p>
-                    <a href="{% url 'User:list_users' %}" class="btn-modern btn-success-modern" style="font-size: 0.875rem; padding: 0.5rem 1rem;">
-                        <i class="fas fa-users"></i>
-                        Manage Users
-                    </a>
-                </div>
-            </div>
-        </div>
-        {% endif %}
-
-        <div class="col-6 col-lg-3 mb-3">
-            <div class="modern-card h-100">
-                <div class="card-body text-center">
-                    <div class="mb-3">
-                        <i class="fas fa-chart-line fa-2x text-danger"></i>
-                    </div>
-                    <h6 class="card-title">Downtime Report</h6>
-                    <p class="card-text small text-muted">Machine downtime analysis</p>
-                    <a href="{% url 'User:downtime_report' %}" class="btn-modern btn-danger-modern" style="font-size: 0.875rem; padding: 0.5rem 1rem;">
-                        <i class="fas fa-chart-bar"></i>
-                        View Report
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
-    {% endif %}
-
-    <!-- Recent Activity & System Health -->
-    <div class="row">
-        <div class="col-lg-8 mb-4">
-            <div class="modern-card">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0"><i class="fas fa-history me-2"></i>Recent Activity</h5>
-                    <a href="{% url 'maintenance:complain_list' %}" class="btn-modern btn-primary-modern" style="font-size: 0.75rem; padding: 0.4rem 0.8rem;">
-                        View All
-                    </a>
-                </div>
-                <div class="card-body">
-                    {% if recent_issues %}
-                        {% for issue in recent_issues %}
-                        <div class="activity-item">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div class="flex-grow-1">
-                                    <div class="d-flex align-items-center mb-2">
-                                        {% if issue.status == 'PENDING' %}
-                                            <span class="badge-status badge-pending me-2">{{ issue.get_status_display }}</span>
-                                        {% elif issue.status == 'IN_PROGRESS' %}
-                                            <span class="badge-status badge-pending me-2" style="background: #dbeafe; color: #1e40af;">{{ issue.get_status_display }}</span>
-                                        {% elif issue.status == 'RESOLVED' or issue.status == 'CLOSED' %}
-                                            <span class="badge-status badge-operational me-2">{{ issue.get_status_display }}</span>
-                                        {% else %}
-                                            <span class="badge-status badge-critical me-2">{{ issue.get_status_display }}</span>
-                                        {% endif %}
-                                        <strong class="text-dark">Ticket #{{ issue.ticket_num }}</strong>
-                                    </div>
-                                    <p class="mb-1 text-muted">{{ issue.equipment }} - {{ issue.machine_id }}</p>
-                                    <p class="mb-0 small">{{ issue.description_user|truncatewords:15 }}</p>
-                                </div>
-                                <div class="text-end ms-3">
-                                    <div class="activity-time">
-                                        <i class="fas fa-clock me-1"></i>
-                                        {{ issue.date_time|timesince }} ago
-                                    </div>
-                                    <div class="mt-2">
-                                        <a href="{% url 'User:complain_track' pk=issue.pk %}" class="btn btn-sm btn-outline-primary">
-                                            <i class="fas fa-eye"></i>
-                                        </a>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        {% endfor %}
+    <!-- Andon board: what is stopped right now -->
+    <section class="hm-andon{% if not down_count %} is-clear{% endif %}" aria-labelledby="hmAndonTitle">
+        <div class="hm-andon-edge" aria-hidden="true"></div>
+        <div class="hm-andon-body">
+            <div class="hm-signal">
+                <span class="hm-lamp" aria-hidden="true"></span>
+                <div>
+                    {% if down_count %}
+                    <h3 class="hm-headline" id="hmAndonTitle">{{ down_count }} machine{{ down_count|pluralize }} down</h3>
+                    <p class="hm-headline-note">Reported as not running and still waiting for a fix{% if not can_view_all_issues %} in your area{% endif %}.</p>
                     {% else %}
-                        <div class="text-center text-muted py-5">
-                            <i class="fas fa-check-circle fa-3x mb-3" style="opacity: 0.3;"></i>
-                            <p class="mb-0">No recent activity</p>
-                            <small>All systems running smoothly!</small>
-                        </div>
+                    <h3 class="hm-headline" id="hmAndonTitle">All machines running</h3>
+                    <p class="hm-headline-note">No open complaint reports a stopped machine{% if not can_view_all_issues %} in your area{% endif %}.</p>
                     {% endif %}
                 </div>
             </div>
-        </div>
-        
-        <div class="col-lg-4 mb-4">
-            <div class="modern-card h-100">
-                <div class="card-header">
-                    <h5 class="mb-0"><i class="fas fa-heartbeat me-2"></i>System Health</h5>
-                </div>
-                <div class="card-body">
-                    <div class="mb-4">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="text-muted">Equipment Status</span>
-                            <strong class="text-success">{{ equipment_operational|default:95 }}%</strong>
-                        </div>
-                        <div class="progress" style="height: 8px; border-radius: 10px;">
-                            <div class="progress-bar bg-success" role="progressbar" style="width: {{ equipment_operational|default:95 }}%"></div>
-                        </div>
-                    </div>
-                    
-                    <div class="mb-4">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="text-muted">Response Rate</span>
-                            <strong class="text-primary">{{ response_rate|default:88 }}%</strong>
-                        </div>
-                        <div class="progress" style="height: 8px; border-radius: 10px;">
-                            <div class="progress-bar bg-primary" role="progressbar" style="width: {{ response_rate|default:88 }}%"></div>
-                        </div>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="text-muted">Resolution Rate</span>
-                            <strong class="text-info">{{ resolution_rate|default:92 }}%</strong>
-                        </div>
-                        <div class="progress" style="height: 8px; border-radius: 10px;">
-                            <div class="progress-bar bg-info" role="progressbar" style="width: {{ resolution_rate|default:92 }}%"></div>
-                        </div>
-                    </div>
-                    
-                    <hr class="my-3">
-                    
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="text-muted"><i class="fas fa-cogs me-2"></i>Total Equipment</span>
-                        <strong>{{ total_machines|default:0 }}</strong>
-                    </div>
-                    
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="text-muted"><i class="fas fa-boxes me-2"></i>Spare Parts</span>
-                        <strong>{{ total_spares|default:0 }}</strong>
-                    </div>
-                    
-                    <div class="d-flex justify-content-between align-items-center">
-                        <span class="text-muted"><i class="fas fa-users me-2"></i>Active Users</span>
-                        <strong>{{ active_users|default:0 }}</strong>
-                    </div>
-                </div>
+
+            {% if down_issues %}
+            <div>
+                <ul class="hm-down">
+                    {% for issue in down_issues %}
+                    <li>
+                        <a href="{{ issue.link }}">
+                            <span class="hm-down-name">{{ issue.machine_id }}</span>
+                            <span class="hm-down-for">{{ issue.since }}</span>
+                            <span class="hm-down-what">{{ issue.equipment }}: {{ issue.description_user|default:"No description" }}</span>
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% if down_more %}
+                <a class="hm-down-more" href="{% url 'maintenance:complain_list' %}">{{ down_more }} more stopped machine{{ down_more|pluralize }} in the ticket list</a>
+                {% endif %}
             </div>
+            {% endif %}
         </div>
+
+        <div class="hm-flow">
+            <p class="hm-flow-title"><strong>{{ open_total }}</strong> open ticket{{ open_total|pluralize }}, by stage</p>
+            <ol>
+                {% for label, n in stages %}
+                <li><span class="hm-flow-n{% if not n %} is-zero{% endif %}">{{ n }}</span><span class="hm-flow-l">{{ label }}</span></li>
+                {% endfor %}
+            </ol>
+        </div>
+    </section>
+
+    <div class="hm-cols">
+        <div>
+            {% if action_cards %}
+            <section aria-labelledby="hmQueueTitle">
+                <h3 class="hm-section-title" id="hmQueueTitle">Waiting on you</h3>
+                <div class="hm-panel">
+                    <div class="hm-clear" id="actionAllClear"{% if notif_action_total %} hidden{% endif %}>
+                        <i class="fas fa-check-circle" aria-hidden="true"></i> Nothing is waiting for you right now.
+                    </div>
+                    <ul class="hm-queue">
+                        {% for card in action_cards %}
+                        <li class="{% if card.count %}is-hot{% endif %}{% if card.subset %} is-subset{% endif %}" data-action-key="{{ card.key }}">
+                            <a href="{% url 'maintenance:complain_list' %}">
+                                <span class="hm-q-n" data-action-count>{{ card.count }}</span>
+                                <span class="hm-q-label">{{ card.label }}</span>
+                                <i class="fas fa-chevron-right hm-q-go" aria-hidden="true"></i>
+                            </a>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </section>
+            {% endif %}
+
+            <section aria-labelledby="hmMonthTitle"{% if action_cards %} style="margin-top:1.5rem"{% endif %}>
+                <h3 class="hm-section-title" id="hmMonthTitle">{{ today|date:"F" }} so far</h3>
+                <div class="hm-panel hm-month" style="margin-top:0">
+                    <div>
+                        <div class="hm-m-n">{{ opened_month }}</div>
+                        <div class="hm-m-l">complaint{{ opened_month|pluralize }} raised</div>
+                    </div>
+                    <div>
+                        <div class="hm-m-n">{{ closed_month }}</div>
+                        <div class="hm-m-l">closed</div>
+                    </div>
+                    <div>
+                        {% if avg_fix %}
+                        <div class="hm-m-n">{{ avg_fix.0 }}<small>{{ avg_fix.1 }}</small></div>
+                        <div class="hm-m-l">average from report to close</div>
+                        {% else %}
+                        <div class="hm-m-n" style="color:var(--hm-steel)">&ndash;</div>
+                        <div class="hm-m-l">average from report to close, once a ticket closes</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <section aria-labelledby="hmLatestTitle">
+            <div class="hm-head-row">
+                <h3 class="hm-section-title" id="hmLatestTitle">Latest complaints</h3>
+                <a href="{% url 'maintenance:complain_list' %}">Open ticket list</a>
+            </div>
+            <div class="hm-panel">
+                {% if recent_issues %}
+                <ul class="hm-tickets">
+                    {% for issue in recent_issues %}
+                    <li>
+                        <a href="{{ issue.link }}">
+                            <div class="hm-t-top">
+                                <span class="hm-t-machine">{{ issue.machine_id }}</span>
+                                {% if issue.ticket_num %}<span class="hm-t-num">#{{ issue.ticket_num }}</span>{% endif %}
+                                <span class="hm-t-when">{{ issue.ago }}</span>
+                            </div>
+                            <p class="hm-t-desc">{{ issue.description_user|default:"No description" }}</p>
+                            <div class="hm-t-meta">
+                                {% if issue.is_new %}<span class="hm-t-new">New for you</span>{% endif %}
+                                {% if issue.is_down %}<span class="hm-t-down">Machine down</span>{% endif %}
+                                <span>{{ issue.get_status_display|default:"No status" }}</span>
+                            </div>
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <div class="hm-empty">No complaints yet. When a machine has a problem, <a href="{% url 'User:create_complain' %}">report a fault</a> and it will show here.</div>
+                {% endif %}
+            </div>
+        </section>
     </div>
+
+    {% if perms.core.view_spares or perms.core.add_machines or perms.core.view_unit or perms.core.view_employee or can_view_all_issues %}
+    <section class="hm-tools" aria-labelledby="hmToolsTitle">
+        <h3 class="hm-section-title" id="hmToolsTitle">Tools</h3>
+        <ul>
+            {% if perms.core.view_spares %}
+            <li><a href="{% url 'User:spares' %}"><i class="fas fa-boxes" aria-hidden="true"></i> Spare parts
+                {% if low_stock %}<span class="hm-tool-note">{{ low_stock }} low on stock</span>{% endif %}</a></li>
+            {% endif %}
+            <li><a href="{% url 'User:downtime_report' %}"><i class="fas fa-chart-bar" aria-hidden="true"></i> Downtime report</a></li>
+            {% if perms.core.add_machines %}
+            <li><a href="{% url 'User:add_machine' %}"><i class="fas fa-cog" aria-hidden="true"></i> Add a machine</a></li>
+            {% endif %}
+            {% if perms.core.view_unit %}
+            <li><a href="{% url 'User:list_unit' %}"><i class="fas fa-building" aria-hidden="true"></i> Units</a></li>
+            {% endif %}
+            {% if perms.core.view_employee %}
+            <li><a href="{% url 'User:list_users' %}"><i class="fas fa-users" aria-hidden="true"></i> Users</a></li>
+            {% endif %}
+        </ul>
+    </section>
+    {% endif %}
 </div>
-
-<script>
-    // Animated counter for statistics
-    function animateCounter(element, target) {
-        let current = 0;
-        const increment = target / 50;
-        const timer = setInterval(() => {
-            current += increment;
-            if (current >= target) {
-                element.textContent = target;
-                clearInterval(timer);
-            } else {
-                element.textContent = Math.floor(current);
-            }
-        }, 20);
-    }
-
-    // Run counter animation on page load
-    document.addEventListener('DOMContentLoaded', function() {
-        const statsNumbers = document.querySelectorAll('.stats-number');
-        statsNumbers.forEach(stat => {
-            const target = parseInt(stat.textContent);
-            if (!isNaN(target)) {
-                stat.textContent = '0';
-                setTimeout(() => animateCounter(stat, target), 300);
-            }
-        });
-
-        // Add fade-in animation to cards
-        const cards = document.querySelectorAll('.stats-card, .action-card, .equipment-card');
-        cards.forEach((card, index) => {
-            card.style.opacity = '0';
-            card.style.transform = 'translateY(20px)';
-            setTimeout(() => {
-                card.style.transition = 'all 0.5s ease';
-                card.style.opacity = '1';
-                card.style.transform = 'translateY(0)';
-            }, index * 50);
-        });
-    });
-</script>
 {% endblock main-body %}

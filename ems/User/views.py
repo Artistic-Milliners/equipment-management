@@ -872,48 +872,106 @@ def index(request):
 
 @login_required
 def home(request):
-    from datetime import datetime, date
+    from django.utils.timesince import timesince
+    from core.notifications import target_url, unread_issue_ids
 
-    # Get today's date
-    today = date.today()
+    now = timezone.now()
+    month_start = timezone.localtime(now).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
-    # Scope the statistics to the issues this user is allowed to see:
+    # Scope everything to the issues this user is allowed to see:
     # view_all_issues (Engineers, admin, superusers) -> every issue
     # everyone else -> issues on machines of their department, plus any they raised themselves
     can_view_all = request.user.has_perm('core.view_all_issues')
+    employee = Employee.objects.filter(user=request.user).select_related('department').first()
     if can_view_all:
         issues = MachineIssue.objects.all()
     else:
-        employee = Employee.objects.filter(user=request.user).select_related('department').first()
         scope = Q(user__user=request.user)
         if employee and employee.department:
             scope |= Q(machine_id__Department=employee.department)
         issues = MachineIssue.objects.filter(scope)
 
-    # Calculate statistics
-    total_issues = issues.count()
-    pending_issues = issues.filter(status='PENDING').count()
+    S = MachineIssue
+    # A machine counts as "down" while its complaint says it is not running and the fix is not done yet.
+    # Once the engineer reports it fixed (User Feedback / Resolved / documentation) it is treated as running.
+    work_not_done = [S.STATUS_PENDING, S.STATUS_IN_PROGRESS, S.STATUS_UNDER_OBSERVATION,
+                     S.STATUS_REVIEWED, S.STATUS_APPROVED, S.STATUS_ESCALATED]
+    down_qs = (issues.filter(operational_status='NON_OPERATIONAL', status__in=work_not_done)
+               .select_related('machine_id', 'equipment').order_by('date_time'))
+    down_issues, seen = [], set()
+    for issue in down_qs[:50]:
+        if issue.machine_id_id in seen:      # one line per machine, oldest complaint first
+            continue
+        seen.add(issue.machine_id_id)
+        issue.link = target_url(request.user, issue)
+        issue.since = timesince(issue.date_time, now, depth=1)
+        down_issues.append(issue)
+    down_count = len(seen)
 
-    # Get issues resolved today (status RESOLVED, CLOSED, or APPROVED)
-    # Note: Using date_time for now until timestamp tracking fields are added
-    resolved_today = issues.filter(
-        status__in=['RESOLVED', 'CLOSED', 'APPROVED'],
-        date_time__date=today
-    ).count()
+    open_issues = issues.exclude(status=S.STATUS_CLOSED).exclude(status__isnull=True)
+    stage_counts = open_issues.aggregate(
+        waiting=Count('pk', filter=Q(status=S.STATUS_PENDING)),
+        in_work=Count('pk', filter=Q(status__in=[S.STATUS_IN_PROGRESS, S.STATUS_APPROVED, S.STATUS_UNDER_OBSERVATION])),
+        approval=Count('pk', filter=Q(status=S.STATUS_REVIEWED)),
+        escalated=Count('pk', filter=Q(status=S.STATUS_ESCALATED)),
+        confirming=Count('pk', filter=Q(status__in=[S.STATUS_USER_FEEDBACK, S.STATUS_RESOLVED,
+                                                    S.STATUS_AWAITING_DOCUMENTATION])),
+        total=Count('pk'),
+    )
+    stages = [
+        ('Waiting for an engineer', stage_counts['waiting']),
+        ('Being worked on', stage_counts['in_work']),
+        ('Waiting for approval', stage_counts['approval']),
+        ('Escalated to management', stage_counts['escalated']),
+        ('Fixed, being confirmed', stage_counts['confirming']),
+    ]
 
-    # Critical issues: machines with operational status NON_OPERATIONAL and status not yet closed
-    critical_issues = issues.filter(
-        operational_status='NON_OPERATIONAL',
-        status__in=['PENDING', 'UNDER_OBSERVATION', 'REVIEWED']
-    ).count()
+    # This month, from real timestamps
+    opened_month = issues.filter(date_time__gte=month_start).count()
+    closed_month_qs = issues.filter(status=S.STATUS_CLOSED, closure_timestamp__gte=month_start)
+    closed_month = closed_month_qs.count()
+    durations = [c - o for o, c in closed_month_qs.values_list('date_time', 'closure_timestamp') if c and o and c >= o]
+    avg_fix = None   # (number, unit) e.g. ('6.5', 'hours') or ('2.1', 'days')
+    if durations:
+        hours = sum(d.total_seconds() for d in durations) / len(durations) / 3600
+        if hours < 48:
+            avg_fix = (f'{hours:.1f}'.rstrip('0').rstrip('.'), 'hour' if round(hours, 1) == 1 else 'hours')
+        else:
+            avg_fix = (f'{hours / 24:.1f}'.rstrip('0').rstrip('.'), 'days')
+
+    recent = list(issues.select_related('machine_id', 'equipment').order_by('-date_time')[:6])
+    unread = set(unread_issue_ids(request.user))
+    for issue in recent:
+        issue.link = target_url(request.user, issue)
+        issue.is_new = issue.pk in unread
+        issue.ago = 'just now' if (now - issue.date_time).total_seconds() < 60             else timesince(issue.date_time, now, depth=1) + ' ago'
+        issue.is_down = issue.operational_status == 'NON_OPERATIONAL' and issue.status in work_not_done
+
+    low_stock = None
+    if request.user.has_perm('core.view_spares'):
+        low_stock = models.Spares.objects.filter(quantity__lte=F('min_stock_level')).count()
+
+    hour = timezone.localtime(now).hour
+    greeting = 'Good morning' if hour < 12 else 'Good afternoon' if hour < 17 else 'Good evening'
+    display_name = (employee.name if employee and employee.name else request.user.username).split(' ')[0]
 
     context = {
-        'total_issues': total_issues,
-        'pending_issues': pending_issues,
-        'resolved_today': resolved_today,
-        'critical_issues': critical_issues,
+        'greeting': greeting,
+        'display_name': display_name,
+        'department': employee.department if employee else None,
         'can_view_all_issues': can_view_all,
         'action_cards': action_counts(request.user),
+        'down_issues': down_issues[:6],
+        'down_count': down_count,
+        'down_more': max(down_count - 6, 0),
+        'stages': stages,
+        'open_total': stage_counts['total'],
+        'opened_month': opened_month,
+        'closed_month': closed_month,
+        'avg_fix': avg_fix,
+        'recent_issues': recent,
+        'low_stock': low_stock,
+        'today': now,
     }
 
     return render(request, "user/home.html", context)
